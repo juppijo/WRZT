@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Welle von der beschleunigten Quelle</title>
+<style>
+:root{color-scheme:dark;--bg:#080b16;--fg:#e8ecf8;--mut:#8b94b3;--acc:#ffb347;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:14px}
+h1{font-size:1.15rem;margin:4px 0 2px}
+p{margin:0 0 10px;color:var(--mut);font-size:.88rem}
+canvas{width:100%;display:block;border-radius:12px;border:1px solid #232a45;background:#0a0e1c}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:12px}
+label{display:flex;flex-direction:column;font-size:.8rem;color:var(--mut);min-width:150px;flex:1}
+input[type=range]{width:100%;accent-color:var(--acc)}
+button{background:var(--acc);color:#1a1200;border:0;border-radius:8px;padding:9px 16px;font-weight:600;font-size:.9rem}
+button.s{background:#1b2240;color:var(--fg)}
+</style></head><body><main>
+<h1>Welle einer gleichmäßig beschleunigten Quelle</h1>
+<p>Die Quelle läuft am linken Rand von unten nach oben (konstante Beschleunigung). Die Wellen laufen nach rechts und treffen auf die Wand. Vorne werden sie gestaucht, hinten gedehnt (Doppler-Effekt).</p>
+<canvas id="c" width="960" height="600"></canvas>
+<canvas id="g" width="960" height="260" style="margin-top:10px"></canvas>
+<canvas id="h" width="960" height="260" style="margin-top:10px"></canvas>
+<p style="margin-top:8px">Das Wellenfeld ist klassisch gerechnet. β, 1/γ und γ sind zusätzliche relativistische Kenngrößen der Quellgeschwindigkeit (nur während die Quelle läuft).</p>
+<div class="ctl">
+<label>Endgeschwindigkeit der Quelle: <b id="mv">0.85</b> c<input id="m" type="range" min="0.2" max="0.95" step="0.01" value="0.85"></label>
+<label>Wellenlänge: <b id="lv">0.10</b><input id="l" type="range" min="0.05" max="0.25" step="0.005" value="0.10"></label>
+<label>Richtung des Punktes: <b id="av">30</b>°<input id="a" type="range" min="0" max="80" step="1" value="30"></label>
+<button id="p">Pause</button><button id="r" class="s">Neustart</button>
+</div>
+</main>
+<script>
+const GW=320,GH=200,WW=1.6,WH=1,c=0.5;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const off=document.createElement('canvas');off.width=GW;off.height=GH;
+const octx=off.getContext('2d'),img=octx.createImageData(GW,GH);
+let ang=30,m=.85,lam=.1,a,T,cycle,t=0,paused=false,last=performance.now();
+const lastCol=new Float32Array(GH);
+function setup(){a=(m*c)**2/(2*WH);T=2*WH/(m*c);cycle=T+3.8}
+function srcY(te){te=Math.min(Math.max(te,0),T);return .5*a*te*te}
+function field(){
+  const f=c/lam,d=img.data,tw=2*Math.PI*f;
+  for(let j=0;j<GH;j++){
+    const py=(1-(j+.5)/GH)*WH;
+    for(let i=0;i<GW;i++){
+      const px=(i+.5)/GW*WW;
+      let lo=t-4,hi=t;
+      for(let k=0;k<16;k++){
+        const mid=(lo+hi)/2,dd=Math.hypot(px,py-srcY(mid));
+        if(c*(t-mid)-dd>0)lo=mid;else hi=mid;
+      }
+      const te=(lo+hi)/2,dist=Math.hypot(px,py-srcY(te));
+      let v=0;
+      if(te>=0&&te<=T){
+        const e=Math.min(1,te/.3,(T-te)/.3);
+        v=Math.max(-1,Math.min(1,e*Math.sin(tw*te)/Math.sqrt(Math.max(dist,.05)/.15)));
+      }
+      const o=(j*GW+i)*4,p=Math.max(v,0),n=Math.max(-v,0);
+      d[o]=10+245*p+50*n;d[o+1]=14+165*p+140*n;d[o+2]=30+55*p+225*n;d[o+3]=255;
+      if(i===GW-1)lastCol[j]=v;
+    }
+  }
+  octx.putImageData(img,0,0);
+}
+function draw(){
+  const W=cv.width,H=cv.height;
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,W,H);
+  // Wellenfronten zu festen Aussendezeiten (Mittelpunkte = Bahn der Quelle)
+  {const kk=W/WW;ctx.lineWidth=1.2;
+  for(let te=0;te<=Math.min(t,T)+1e-9;te+=.35){
+    const rad=c*(t-te)*kk,cy=H-srcY(te)*kk;
+    ctx.strokeStyle='rgba(255,255,255,'+Math.max(.2,.65-rad/kk*.3)+')';
+    ctx.beginPath();ctx.arc(0,cy,rad,-Math.PI/2,Math.PI/2);ctx.stroke();
+    ctx.fillStyle='#ffb347';ctx.beginPath();ctx.arc(0,cy,3.5,0,7);ctx.fill();}}
+  // Wand rechts mit Intensität
+  ctx.fillStyle='#10152b';ctx.fillRect(W-16,0,16,H);
+  for(let j=0;j<GH;j++){
+    const e=Math.min(1,lastCol[j]**2*1.6);
+    ctx.fillStyle=`rgba(255,${150+90*e|0},${80+120*e|0},${.12+.88*e})`;
+    ctx.fillRect(W-16,j*H/GH,16,H/GH+1);
+  }
+  // Quelle + Spur
+  const tt=Math.min(t,T),sy=H-srcY(tt)/WH*H,x0=6;
+  ctx.strokeStyle='rgba(255,179,71,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,H);ctx.lineTo(x0,sy);ctx.stroke();
+  ctx.fillStyle='#ffb347';ctx.shadowColor='#ffb347';ctx.shadowBlur=18;
+  ctx.beginPath();ctx.arc(x0,Math.min(Math.max(sy,0),H),8,0,7);ctx.fill();ctx.shadowBlur=0;
+  // Mitfahrendes Lineal (Ruhelänge 0.25, in Bewegungsrichtung um 1/γ verkürzt)
+  {const b=t<=T?a*t/c:0,g=1/Math.sqrt(1-b*b),kk=W/WW,L0=.25*kk,Lc=L0/g,rx=x0+34;
+  const y1=sy-L0/2,y2=sy+L0/2,c1=sy-Lc/2,c2=sy+Lc/2;
+  ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(rx+10,y1);ctx.lineTo(rx-10,y1);ctx.moveTo(rx,y1);ctx.lineTo(rx,y2);ctx.moveTo(rx+10,y2);ctx.lineTo(rx-10,y2);ctx.stroke();ctx.restore();
+  ctx.strokeStyle='#7dffb0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(rx,c1);ctx.lineTo(rx,c2);ctx.stroke();
+  ctx.lineWidth=1.5;ctx.beginPath();
+  for(let i=0;i<=10;i++){const yy=c1+i*Lc/10,w=i%5===0?9:5;ctx.moveTo(rx-w,yy);ctx.lineTo(rx+w,yy)}
+  ctx.stroke();
+  ctx.fillStyle='#7dffb0';ctx.font='13px system-ui,sans-serif';
+  ctx.fillText('Lineal L = '+(Lc/kk).toFixed(2)+'  (Ruhe 0.25, 1/γ = '+(1/g).toFixed(2)+')',rx+16,sy+4);}
+  // Punkt auf der ersten Wellenfront (Start unten links) mit Linienverlauf
+  {const k=W/WW,ar=ang*Math.PI/180,cs=Math.cos(ar),sn=Math.sin(ar);
+  const tHit=Math.min(cs>1e-6?WW/cs:1e9,sn>1e-6?WH/sn:1e9)/c;
+  const r=c*Math.max(0,Math.min(t,tHit)),px=r*cs*k,py=H-r*sn*k;
+  ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(0,H,r*k,-Math.PI/2,0);ctx.stroke();ctx.restore();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(px,py);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=16;
+  ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.shadowBlur=0;
+  // Verbindungslinie Quelle ↔ Punkt (relative Bewegung)
+  const qy=Math.min(Math.max(sy,0),H);
+  ctx.strokeStyle='#ffb347';ctx.lineWidth=2;ctx.setLineDash([3,5]);
+  ctx.beginPath();ctx.moveTo(x0,qy);ctx.lineTo(px,py);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#ffb347';ctx.font='14px system-ui,sans-serif';
+  ctx.fillText('d = '+(Math.hypot(px-x0,py-qy)/k).toFixed(2),(x0+px)/2+8,(qy+py)/2-8);
+  const dd=q=>{q=Math.max(0,q);const rr=c*Math.min(q,tHit);return Math.hypot(rr*cs,rr*sn-srcY(q))};
+  const rel=(dd(t+.01)-dd(t-.01))/.02/c;
+  ctx.fillText('Abstandsänderung: '+(rel>=0?'+':'')+rel.toFixed(2)+' c',20,46);}
+  ctx.fillStyle='#e8ecf8';ctx.font='15px system-ui,sans-serif';
+  const v=t<=T?a*t/c:0;
+  ctx.fillText('v = '+v.toFixed(2)+' c',20,24);
+  ctx.textAlign='right';ctx.fillText('Wand',W-24,24);ctx.textAlign='left';
+}
+function geo(){const ar=ang*Math.PI/180,cs=Math.cos(ar),sn=Math.sin(ar);
+  return{cs,sn,tHit:Math.min(cs>1e-6?WW/cs:1e9,sn>1e-6?WH/sn:1e9)/c}}
+const gc=document.getElementById('g'),gx=gc.getContext('2d');
+function graph(){
+  const G=geo(),W=gc.width,H=gc.height,L=48,R=14,Tp=28,B=32,pw=W-L-R,ph=H-Tp-B;
+  gx.clearRect(0,0,W,H);
+  const X=q=>L+q/cycle*pw,Y=v=>Tp+(1-v/2)*ph;
+  gx.font='13px system-ui,sans-serif';gx.lineWidth=1;
+  for(let v=0;v<=2;v+=.5){gx.strokeStyle='rgba(255,255,255,.08)';gx.beginPath();gx.moveTo(L,Y(v));gx.lineTo(W-R,Y(v));gx.stroke();
+    gx.fillStyle='#8b94b3';gx.textAlign='right';gx.fillText(v.toFixed(1),L-6,Y(v)+4);}
+  gx.textAlign='center';
+  for(let s=0;s<=cycle;s++)gx.fillText(s,X(s),H-B+16);
+  gx.fillText('Zeit t (s)',L+pw/2,H-4);
+  gx.setLineDash([4,4]);gx.strokeStyle='rgba(255,179,71,.45)';gx.beginPath();gx.moveTo(X(T),Tp);gx.lineTo(X(T),H-B);gx.stroke();gx.setLineDash([]);
+  gx.fillStyle='rgba(255,179,71,.8)';gx.textAlign='left';gx.fillText('Quelle am Ziel',X(T)+5,Tp+14);
+  const fs=[q=>srcY(q),q=>c*Math.min(q,G.tHit)*G.sn,q=>{const r=c*Math.min(q,G.tHit);return Math.hypot(r*G.cs,r*G.sn-srcY(q))}];
+  const cols=['#ffb347','#ffffff','#5ec8ff'],names=['Quelle y(t)','Punkt y(t)','Abstand d(t)'];
+  fs.forEach((f,i)=>{
+    for(let pass=0;pass<2;pass++){
+      gx.strokeStyle=cols[i];gx.globalAlpha=pass?1:.3;gx.lineWidth=pass?2.4:1.5;gx.beginPath();
+      const end=pass?Math.min(t,cycle):cycle;
+      for(let q=0;q<=end;q+=cycle/240){if(q===0)gx.moveTo(X(q),Y(f(q)));else gx.lineTo(X(q),Y(f(q)))}
+      gx.stroke();}
+    gx.globalAlpha=1;gx.fillStyle=cols[i];gx.beginPath();gx.arc(X(t),Y(f(t)),4.5,0,7);gx.fill();
+    gx.textAlign='left';gx.fillText(names[i],L+10+i*130,16);
+  });
+  gx.strokeStyle='rgba(255,255,255,.35)';gx.lineWidth=1;gx.beginPath();gx.moveTo(X(t),Tp);gx.lineTo(X(t),H-B);gx.stroke();
+}
+const hc=document.getElementById('h'),hx=hc.getContext('2d');
+function graph2(){
+  const W=hc.width,H=hc.height,L=48,R=48,Tp=28,B=32,pw=W-L-R,ph=H-Tp-B;
+  hx.clearRect(0,0,W,H);
+  const X=q=>L+q/cycle*pw,Y=v=>Tp+(1-v)*ph,YG=g=>Y((g-1)/3);
+  hx.font='13px system-ui,sans-serif';hx.lineWidth=1;
+  for(let v=0;v<=1.001;v+=.25){hx.strokeStyle='rgba(255,255,255,.08)';hx.beginPath();hx.moveTo(L,Y(v));hx.lineTo(W-R,Y(v));hx.stroke();
+    hx.fillStyle='#8b94b3';hx.textAlign='right';hx.fillText(v.toFixed(2),L-6,Y(v)+4);
+    hx.fillStyle='#ff6fb5';hx.textAlign='left';hx.fillText((1+3*v).toFixed(2),W-R+6,Y(v)+4);}
+  hx.fillStyle='#8b94b3';hx.textAlign='center';
+  for(let s=0;s<=cycle;s++)hx.fillText(s,X(s),H-B+16);
+  hx.fillText('Zeit t (s)',L+pw/2,H-4);
+  const bt=q=>a*q/c,gm=q=>1/Math.sqrt(1-bt(q)*bt(q));
+  const cs=[{f:bt,y:Y,col:'#ffb347',n:'β = v/c'},{f:q=>1/gm(q),y:Y,col:'#7dffb0',n:'1/γ (Längenkontraktion)'},{f:gm,y:YG,col:'#ff6fb5',n:'γ (Lorentz-Faktor, rechte Achse)'}];
+  let lx=L+10;
+  cs.forEach(o=>{
+    for(let pass=0;pass<2;pass++){
+      hx.strokeStyle=o.col;hx.globalAlpha=pass?1:.3;hx.lineWidth=pass?2.4:1.5;hx.beginPath();
+      const end=pass?Math.min(t,T):T;
+      for(let q=0;q<=end;q+=T/200){if(q===0)hx.moveTo(X(q),o.y(o.f(q)));else hx.lineTo(X(q),o.y(o.f(q)))}
+      hx.stroke();}
+    hx.globalAlpha=1;hx.fillStyle=o.col;
+    if(t<=T){hx.beginPath();hx.arc(X(t),o.y(o.f(t)),4.5,0,7);hx.fill();}
+    hx.textAlign='left';hx.fillText(o.n,lx,16);lx+=hx.measureText(o.n).width+24;
+  });
+  hx.strokeStyle='rgba(255,255,255,.35)';hx.lineWidth=1;hx.beginPath();hx.moveTo(X(t),Tp);hx.lineTo(X(t),H-B);hx.stroke();
+}
+function frame(now){
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
+  if(!paused){t+=dt;if(t>cycle)t=0}
+  field();draw();graph();graph2();requestAnimationFrame(frame);
+}
+function upd(){m=+document.getElementById('m').value;lam=+document.getElementById('l').value;
+  document.getElementById('mv').textContent=m.toFixed(2);document.getElementById('lv').textContent=lam.toFixed(2);
+  setup();t=0}
+document.getElementById('m').oninput=upd;document.getElementById('l').oninput=upd;
+document.getElementById('a').oninput=e=>{ang=+e.target.value;document.getElementById('av').textContent=ang};
+document.getElementById('p').onclick=e=>{paused=!paused;e.target.textContent=paused?'Weiter':'Pause'};
+document.getElementById('r').onclick=()=>{t=0};
+setup();requestAnimationFrame(frame);
+</script></body></html>

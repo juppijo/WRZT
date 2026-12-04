@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Welle im Ruhesystem der beschleunigten Quelle (Rindler-System)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #080b16;
+    --card: #0e1326;
+    --border: #232a45;
+    --fg: #e8ecf8;
+    --mut: #8b94b3;
+    --acc: #ffb347;
+    --mint: #7dffb0;
+    --cyan: #5ec8ff;
+    --pink: #ff6fb5;
+    --red: #ff5566;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: inherit; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 1.18rem;
+    margin: 0 0 4px;
+    color: #fff;
+  }
+  .sub {
+    margin: 0;
+    color: var(--mut);
+    font-size: 0.88rem;
+    max-width: 780px;
+  }
+  .top-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  canvas {
+    width: 100%;
+    display: block;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #0a0e1c;
+    touch-action: manipulation;
+  }
+  .graph-canvas {
+    margin-top: 10px;
+  }
+  .ctl-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 12px;
+  }
+  .ctl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px 20px;
+    align-items: end;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.82rem;
+    color: var(--mut);
+    gap: 5px;
+  }
+  label .val-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  label b {
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9rem;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--acc);
+    cursor: pointer;
+    height: 6px;
+    margin: 4px 0;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    align-items: center;
+  }
+  button {
+    background: var(--acc);
+    color: #1a1200;
+    border: 0;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  button:active { transform: scale(0.97); }
+  button.s {
+    background: #1b2240;
+    color: var(--fg);
+    border: 1px solid #2c3663;
+  }
+  .preset-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .preset-btn {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    background: #151b33;
+    color: var(--cyan);
+    border: 1px solid #263159;
+  }
+  .info-box {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: rgba(14, 19, 38, 0.7);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 0.84rem;
+    color: var(--mut);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px 18px;
+  }
+  .info-box strong { color: var(--fg); }
+  @media (max-width: 600px) {
+    .preset-group { margin-left: 0; width: 100%; }
+    h1 { font-size: 1.05rem; }
+  }
+  /* Vollbild-Anpassung */
+  :fullscreen main, :-webkit-full-screen main {
+    max-width: 100%;
+    padding: 10px 18px;
+  }
+</style>
+</head>
+<body>
+<main id="appMain">
+  <header>
+    <div>
+      <h1>Welle im Ruhesystem der gleichmäßig beschleunigten Quelle (Rindler-Bezugssystem)</h1>
+      <p class="sub">
+        Perspektive aus der Rakete: Die Quelle ruht fest links in der Mitte (<em>x</em> = 0, <em>y</em> = 0). Der gesamte Außenraum (inklusive Wand und Maßstab) stürzt mit konstanter Eigenbeschleunigung <em>α</em> nach unten. Nach dem Äquivalenzprinzip wirkt ein homogenes Gravitationsfeld nach unten – Lichtstrahlen und Wellenfronten werden nach unten gekrümmt, und bei <em>y</em><sub>H</sub> = −<em>c</em>²/<em>α</em> entsteht ein Rindler-Ereignishorizont.
+      </p>
+    </div>
+    <div class="top-actions">
+      <button id="fsBtn" class="s" title="Vollbild umschalten">⛶ Vollbild</button>
+    </div>
+  </header>
+
+  <!-- Haupt-Simulation: 2D Wellenfeld im Rindler-Raum -->
+  <canvas id="c" width="960" height="600"></canvas>
+
+  <!-- Graph 1: Positionen & Abstand über Eigenzeit τ -->
+  <canvas id="g" class="graph-canvas" width="960" height="250"></canvas>
+
+  <!-- Graph 2: Relativistische Kenngrößen β, 1/γ, γ über Eigenzeit τ -->
+  <canvas id="h" class="graph-canvas" width="960" height="250"></canvas>
+
+  <!-- Steuerungs-Panel -->
+  <div class="ctl-panel">
+    <div class="ctl-grid">
+      <label>
+        <span class="val-row"><span>Endgeschwindigkeit β<sub>max</sub> (v/c):</span><b id="mv">0.9500 c</b></span>
+        <!-- Nichtlinearer Slider-Wert u in [0, 1] für extrem feine Kontrolle nahe 0.9999 c -->
+        <input id="m" type="range" min="0" max="1" step="0.001" value="0.62">
+      </label>
+
+      <label>
+        <span class="val-row"><span>Eigenbeschleunigung α:</span><b id="accv">0.35 c/s</b></span>
+        <input id="acc" type="range" min="0.08" max="1.20" step="0.01" value="0.35">
+      </label>
+
+      <label>
+        <span class="val-row"><span>Raumgröße (Zoom / Maßstab):</span><b id="zv">1.0× (1.6 × 1.0)</b></span>
+        <input id="z" type="range" min="1" max="12" step="0.1" value="1">
+      </label>
+
+      <label>
+        <span class="val-row"><span>Eigenwellenlänge λ₀:</span><b id="lv">0.10</b></span>
+        <input id="l" type="range" min="0.04" max="0.25" step="0.005" value="0.10">
+      </label>
+
+      <label>
+        <span class="val-row"><span>Startwinkel Lichtpunkt φ₀:</span><b id="av">+30°</b></span>
+        <input id="a" type="range" min="-80" max="80" step="1" value="30">
+      </label>
+    </div>
+
+    <div class="btn-row">
+      <button id="p">Pause</button>
+      <button id="r" class="s">Neustart</button>
+      <div class="preset-group">
+        <button class="s preset-btn" data-beta="0.85">0.85 c</button>
+        <button class="s preset-btn" data-beta="0.99">0.99 c (γ≈7.1)</button>
+        <button class="s preset-btn" data-beta="0.999">0.999 c (γ≈22.4)</button>
+        <button class="s preset-btn" data-beta="0.9999">0.9999 c (γ≈70.7)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Physikalische Erläuterungen -->
+  <div class="info-box">
+    <div>
+      <strong>1. Rindler-Koordinaten &amp; Lichtkrümmung:</strong><br>
+      Im mitbeschleunigten System gilt die Metrik d<em>s</em>² = −(1 + <em>αy/c</em>²)² <em>c</em>² d<em>τ</em>² + d<em>x</em>² + d<em>y</em>². Lichtgeodäten sind Halbkreise, deren Mittelpunkte auf dem Ereignishorizont <em>y</em><sub>H</sub> = −<em>c</em>²/<em>α</em> liegen. Nach oben (vorne) werden Wellen gestaucht (Blauverschiebung), nach unten stark gedehnt (Rotverschiebung).
+    </div>
+    <div>
+      <strong>2. Ereignishorizont &amp; Lorentzkontraktion:</strong><br>
+      Ein mit dem Außenraum mitbewegter Maßstab (Ruhelänge <em>L</em>₀) erscheint aus Sicht der beschleunigten Rakete um den Faktor 1/<em>γ</em>(<em>τ</em>) = √(1 − <em>β</em>²) kontrahiert. Objekte, die den Horizont <em>y</em><sub>H</sub> = −<em>c</em>²/<em>α</em> erreichen, frieren optisch ein (unendliche Rotverschiebung).
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  // Auflösung des 2D-Wellenfeld-Puffers
+  const GW = 320, GH = 200;
+  const BASE_WW = 1.6, BASE_WH = 1.0;
+  const c = 0.5; // Simulations-Lichtgeschwindigkeit in Raumeinheiten pro Sekunde
+
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const off = document.createElement('canvas');
+  off.width = GW;
+  off.height = GH;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(GW, GH);
+  const lastCol = new Float32Array(GH);
+
+  const gc = document.getElementById('g');
+  const gx = gc.getContext('2d');
+  const hc = document.getElementById('h');
+  const hx = hc.getContext('2d');
+
+  // Simulationsparameter & Zustand
+  let betaMax = 0.95;      // Zielgeschwindigkeit v_max / c (bis 0.9999)
+  let alpha = 0.35;        // Eigenbeschleunigung α (in Einheiten von 1/s, da a_phys = alpha * c)
+  let zoom = 1.0;          // Skalierungsfaktor für den sichtbaren Raum
+  let lam0 = 0.10;         // Eigenwellenlänge λ₀ an der Quelle
+  let ang = 30;            // Abstrahlwinkel des verfolgten Lichtpunkts in Grad (-80° bis +80°)
+
+  let WW = BASE_WW, WH = BASE_WH;
+  let aPhys = alpha * c;   // Physikalische Eigenbeschleunigung a = α * c
+  let yHor = -(c * c) / aPhys; // Rindler-Horizont y_H = -c² / a
+  let tauMax = 0;          // Eigenzeit bis zum Erreichen von betaMax
+  let cycle = 0;           // Gesamtdauer eines Simulationszyklus
+  let tau = 0;             // Aktuelle Eigenzeit τ der Quelle
+  let paused = false;
+  let lastFrame = performance.now();
+
+  // Nichtlineare Umrechnung für den Geschwindigkeits-Slider (0..1 -> 0.10 .. 0.9999)
+  // Ermöglicht präzise Auswahl von 0.99, 0.999 und 0.9999 c
+  function sliderToBeta(u) {
+    // 1 - beta verläuft logarithmisch von 0.9 (beta=0.1) bis 0.0001 (beta=0.9999)
+    const oneMinusBeta = 0.9 * Math.pow(0.0001 / 0.9, u);
+    return Math.min(0.9999, Math.max(0.10, 1 - oneMinusBeta));
+  }
+  function betaToSlider(b) {
+    const oneMinusBeta = Math.min(0.9, Math.max(0.0001, 1 - b));
+    return Math.log(oneMinusBeta / 0.9) / Math.log(0.0001 / 0.9);
+  }
+
+  function setup() {
+    WW = BASE_WW * zoom;
+    WH = BASE_WH * zoom;
+    aPhys = alpha * c;
+    yHor = -(c * c) / aPhys; // Rindler-Ereignishorizont unterhalb der Quelle
+
+    // Exakte relativistische Eigenzeit τ_max für β(τ) = tanh(a * τ / c)
+    // => τ_max = (c / a) * atanh(betaMax)
+    tauMax = (c / aPhys) * Math.atanh(betaMax);
+    cycle = tauMax + 2.8;
+  }
+
+  // Relativistische Kinematik der Quelle (aus Laborsicht) als Funktion der Eigenzeit τ:
+  // Während τ <= tauMax: konstante Eigenbeschleunigung aPhys.
+  // Danach (τ > tauMax): gleichförmige Weiterbewegung mit β_max (Trägheitsphase).
+  function labState(t) {
+    if (t <= 0) return { tLab: 0, yLab: 0, beta: 0, gamma: 1 };
+    if (t <= tauMax) {
+      const u = (aPhys * t) / c;
+      const sh = Math.sinh(u);
+      const ch = Math.cosh(u);
+      return {
+        tLab: (c / aPhys) * sh,
+        yLab: ((c * c) / aPhys) * (ch - 1),
+        beta: Math.tanh(u),
+        gamma: ch
+      };
+    } else {
+      const uMax = (aPhys * tauMax) / c;
+      const shMax = Math.sinh(uMax);
+      const chMax = Math.cosh(uMax);
+      const bMax = Math.tanh(uMax);
+      const dt = t - tauMax;
+      return {
+        tLab: (c / aPhys) * shMax + chMax * dt,
+        yLab: ((c * c) / aPhys) * (chMax - 1) + c * shMax * dt,
+        beta: bMax,
+        gamma: chMax
+      };
+    }
+  }
+
+  // Transformation eines Ereignisses (t_lab, x_lab, y_lab) aus dem Inertialsystem
+  // in das momentane Ruhesystem (Lorentz-Boost in y-Richtung) bzw. Rindler-Koordinaten der Quelle bei Eigenzeit τ:
+  // Im lokalen Inertialsystem der Quelle (bei τ):
+  //   x_rel = x_lab
+  //   y_rel = γ(τ) * (y_lab - y_quelle(τ) - v(τ) * (t_lab - t_quelle(τ)))
+  //   Δt_rel = γ(τ) * ((t_lab - t_quelle(τ)) - (v(τ)/c²) * (y_lab - y_quelle(τ)))
+  // In Rindler-Koordinaten (Radar-/Fermi-Koordinaten der gleichmäßig beschleunigten Rakete)
+  // liegen Punkte gleicher Eigenzeit τ auf Hyperbeln:
+  //   (y_lab - y_quelle(τ) + c²/a)² - c²*(t_lab - t_quelle(τ))² = (c²/a + y_Rindler)²
+  //   t_lab - t_quelle(τ) = ((c/a) + y_Rindler/c) * sinh(u(τ)) ...
+  // Exakt gilt für jedes Raumzeit-Ereignis (t_lab, x_lab, y_lab) bei Rindler-Eigenzeit τ (für τ <= tauMax):
+  //   X = x_lab
+  //   Y_Rindler = sqrt( (y_lab + c²/a)² - (c * t_lab)² ) - c²/a
+  //   wobei für die Gleichzeitigkeits-Hyperebene der Rakete gilt: tanh(a*τ/c) = c*t_lab / (y_lab + c²/a).
+  //
+  // Für ein Punkt-Ereignis (x_R, y_R) im Rindler-System bei Eigenzeit τ <= tauMax ist die zugehörige
+  // Raumzeit-Koordinate im Inertialsystem exakt:
+  //   R = c²/a + y_R   (Abstand zum Rindler-Horizont; R > 0 oberhalb des Horizonts)
+  //   c * t_lab = R * sinh(a * τ / c)
+  //   y_lab = R * cosh(a * τ / c) - c²/a
+  //   x_lab = x_R
+  function rindlerToLab(tauNow, xR, yR) {
+    if (tauNow <= tauMax) {
+      const u = (aPhys * tauNow) / c;
+      const R = (c * c) / aPhys + yR;
+      return {
+        xLab: xR,
+        yLab: R * Math.cosh(u) - (c * c) / aPhys,
+        tLab: (R / c) * Math.sinh(u)
+      };
+    } else {
+      // Nach Abschalten des Triebwerks (τ > tauMax) befindet sich die Quelle in einem
+      // konstanten Inertialsystem (Lorentz-Boost mit β_max, γ_max ab τ_max)
+      const uMax = (aPhys * tauMax) / c;
+      const shMax = Math.sinh(uMax);
+      const chMax = Math.cosh(uMax);
+      const dt = tauNow - tauMax;
+      const R = (c * c) / aPhys + yR;
+      // Erst bei tauMax ins Laborsystem, dann Boost mit v_max für Δτ = dt
+      const t0 = (R / c) * shMax;
+      const y0 = R * chMax - (c * c) / aPhys;
+      return {
+        xLab: xR,
+        yLab: y0 + c * shMax * dt,
+        tLab: t0 + chMax * dt
+      };
+    }
+  }
+
+  // Exakte Berechnung des Wellenfelds im Ruhesystem der beschleunigten Quelle (Rindler-Raum)
+  function computeField() {
+    const f0 = c / lam0; // Eigenfrequenz der Quelle
+    const tw = 2 * Math.PI * f0;
+    const d = img.data;
+    const invA = (c * c) / aPhys;
+
+    for (let j = 0; j < GH; j++) {
+      // yR reicht von +WH/2 (oben) bis -WH/2 (unten), Quelle liegt exakt bei yR = 0
+      const yR = (0.5 - (j + 0.5) / GH) * WH;
+      const R = invA + yR; // R > 0 bedeutet oberhalb des Rindler-Horizonts
+
+      for (let i = 0; i < GW; i++) {
+        const xR = ((i + 0.5) / GW) * WW;
+        let v = 0;
+
+        if (R > 1e-5) {
+          // Raumzeit-Koordinaten dieses Rindler-Pixels zur aktuellen Eigenzeit tau
+          const ev = rindlerToLab(tau, xR, yR);
+
+          // Gesucht ist die Aussende-Eigenzeit τ_e ∈ [0, min(tau, tauMax)], für die der Lichtkegel
+          // der Quelle das Ereignis (ev.tLab, ev.xLab, ev.yLab) erreicht:
+          // F(τ_e) = c * (ev.tLab - t_src(τ_e)) - sqrt(ev.xLab² + (ev.yLab - y_src(τ_e))²) = 0
+          // Da F(τ_e) streng monoton fallend in τ_e ist, liefert Bisektion die exakte retardierte Eigenzeit!
+          const maxTe = Math.min(tau, tauMax);
+          if (maxTe > 0) {
+            // Prüfe zuerst, ob das erste Signal (τ_e = 0) überhaupt schon angekommen ist
+            const d0 = Math.hypot(ev.xLab, ev.yLab);
+            const fStart = c * ev.tLab - d0;
+
+            if (fStart >= 0) {
+              let lo = 0, hi = maxTe;
+              // 15 Bisektionsschritte ergeben Genauigkeit < 2^-15 ≈ 0.003%
+              for (let k = 0; k < 15; k++) {
+                const mid = 0.5 * (lo + hi);
+                const sMid = labState(mid);
+                const dist = Math.hypot(ev.xLab, ev.yLab - sMid.yLab);
+                if (c * (ev.tLab - sMid.tLab) - dist > 0) {
+                  lo = mid;
+                } else {
+                  hi = mid;
+                }
+              }
+              const te = 0.5 * (lo + hi);
+              const sTe = labState(te);
+              const dist = Math.hypot(ev.xLab, ev.yLab - sTe.yLab);
+
+              // Sanftes Ein- und Ausblenden an den Rändern des Sendeintervalls [0, tauMax]
+              const fadeIn = Math.min(1, te / 0.18);
+              const fadeOut = Math.min(1, (tauMax - te) / 0.18);
+              const env = Math.max(0, Math.min(fadeIn, fadeOut));
+
+              // Amplitude fällt im 2D-Raum mit 1/sqrt(r) ab
+              const amp = env / Math.sqrt(Math.max(dist, 0.04 * zoom) / (0.15 * zoom));
+              v = Math.max(-1, Math.min(1, amp * Math.sin(tw * te)));
+            }
+          }
+        } else {
+          // Unterhalb des Rindler-Horizonts (yR <= -c²/a): kausal von der Rakete abgetrennt!
+          v = 0;
+        }
+
+        const idx = (j * GW + i) * 4;
+        if (R <= 0) {
+          // Dunkelrötliche Tönung jenseits des Ereignishorizonts
+          d[idx] = 28;
+          d[idx + 1] = 10;
+          d[idx + 2] = 18;
+          d[idx + 3] = 255;
+        } else {
+          const p = Math.max(v, 0);
+          const n = Math.max(-v, 0);
+          d[idx] = 10 + 245 * p + 45 * n;
+          d[idx + 1] = 14 + 165 * p + 135 * n;
+          d[idx + 2] = 30 + 55 * p + 225 * n;
+          d[idx + 3] = 255;
+        }
+
+        if (i === GW - 1) lastCol[j] = v;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+  }
+
+  // Hilfsfunktion: Rindler-Koordinaten (xR, yR) zu Canvas-Pixeln (px, py)
+  function toCanvas(xR, yR, W, H) {
+    return {
+      x: (xR / WW) * W,
+      y: (0.5 - yR / WH) * H
+    };
+  }
+
+  // Exakte Berechnung der geodätischen Lichtbahn (erster Lichtblitz bei τ_e = 0 unter Startwinkel φ₀)
+  // Im Laborsystem bewegt sich dieser Lichtpunkt geradlinig vom Ursprung (0,0) aus:
+  //   x_lab(t_lab) = c * t_lab * cos(φ₀)
+  //   y_lab(t_lab) = c * t_lab * sin(φ₀)
+  // Gesucht ist der Schnittpunkt dieser Weltlinie mit der Gleichzeitigkeits-Hyperbel der Quelle bei Eigenzeit τ:
+  //   Rindler-Koordinaten (xR, yR) zur Eigenzeit τ:
+  //   Für τ <= tauMax gilt: c * t_lab = (c²/a + yR) * sinh(u)  und  y_lab = (c²/a + yR) * cosh(u) - c²/a
+  //   Einsetzen von y_lab = c * t_lab * sin(φ₀) ergibt:
+  //   (c²/a + yR) * (cosh(u) - sin(φ₀) * sinh(u)) = c²/a
+  //   => R(τ) = (c²/a) / (cosh(u) - sin(φ₀) * sinh(u))
+  //   => yR(τ) = R(τ) - c²/a
+  //   => xR(τ) = c * t_lab * cos(φ₀) = R(τ) * sinh(u) * cos(φ₀)
+  function lightPointRindler(tauNow, phiRad) {
+    const sn = Math.sin(phiRad);
+    const cs = Math.cos(phiRad);
+    const invA = (c * c) / aPhys;
+
+    if (tauNow <= tauMax) {
+      const u = (aPhys * tauNow) / c;
+      const denom = Math.cosh(u) - sn * Math.sinh(u);
+      const R = invA / Math.max(denom, 1e-9);
+      const yR = R - invA;
+      const xR = R * Math.sinh(u) * cs;
+      return { xR, yR };
+    } else {
+      // Nach Abschalten der Beschleunigung (Inertialflug mit β_max, γ_max ab tauMax)
+      const uMax = (aPhys * tauMax) / c;
+      const shMax = Math.sinh(uMax);
+      const chMax = Math.cosh(uMax);
+      const dt = tauNow - tauMax;
+      // Schnittpunkt von (x_lab = c*t_lab*cs, y_lab = c*t_lab*sn) mit
+      // t_lab = t0 + chMax * dt + (shMax / c) * yR  und  y_lab = y0 + c * shMax * dt + chMax * yR
+      // Aus der Lorentz-Transformation ergibt sich direkt:
+      const t0 = (invA / c) * shMax;
+      const y0 = invA * (chMax - 1);
+      // t_lab - t0 = chMax * dt + (shMax / c) * yR
+      // y_lab - y0 = c * shMax * dt + chMax * yR
+      // Einsetzen von y_lab = c * t_lab * sn:
+      // c * (t0 + chMax * dt + (shMax/c)*yR) * sn = y0 + c * shMax * dt + chMax * yR
+      // => yR * (chMax - sn * shMax) = c * t0 * sn - y0 + c * dt * (chMax * sn - shMax)
+      const denom = chMax - sn * shMax;
+      const yR = (c * t0 * sn - y0 + c * dt * (chMax * sn - shMax)) / denom;
+      const tLab = t0 + chMax * dt + (shMax / c) * yR;
+      const xR = c * tLab * cs;
+      return { xR, yR };
+    }
+  }
+
+  // Position eines im Außenraum ruhenden Objekts (z. B. Startpunkt (0, 0) oder Maßstab) aus Sicht der Quelle
+  function ambientPointRindler(tauNow, yLab0) {
+    // Im Inertialsystem hat das Objekt die konstante Position y_lab = yLab0.
+    // Im Rindler-System (τ <= tauMax) gilt: y_lab = (c²/a + yR) * cosh(u) - c²/a
+    // => yR(τ) = (yLab0 + c²/a) / cosh(u) - c²/a
+    // Man sieht sofort: Für τ -> ∞ strebt yR(τ) -> -c²/a (Rindler-Horizont) und der Abstand
+    // zwischen zwei Punkten ΔyR = ΔyLab0 / cosh(u) = ΔyLab0 / γ(τ) kontrahiert exakt um 1/γ!
+    const invA = (c * c) / aPhys;
+    if (tauNow <= tauMax) {
+      const u = (aPhys * tauNow) / c;
+      return (yLab0 + invA) / Math.cosh(u) - invA;
+    } else {
+      const uMax = (aPhys * tauMax) / c;
+      const chMax = Math.cosh(uMax);
+      const shMax = Math.sinh(uMax);
+      const dt = tauNow - tauMax;
+      const yAtMax = (yLab0 + invA) / chMax - invA;
+      // Danach bewegt sich der Außenraum mit konstanter Relativgeschwindigkeit -v_max nach unten
+      return yAtMax - c * Math.tanh(uMax) * dt;
+    }
+  }
+
+  function draw() {
+    const W = cv.width, H = cv.height;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(off, 0, 0, W, H);
+
+    const st = labState(tau);
+    const phiRad = (ang * Math.PI) / 180;
+
+    // 1. Mitbewegtes Raum-Gitter (horizontale Linien des Außenraums fallen nach unten)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(139, 148, 179, 0.16)';
+    ctx.lineWidth = 1;
+    const gridStep = 0.25 * zoom;
+    // Berechne sichtbaren Bereich in yLab0, damit das Gitter endlos nach oben nachrückt
+    const maxYLab = st.yLab + WH * Math.max(1, st.gamma) * 1.5;
+    const minYLab = st.yLab - WH * 2;
+    const firstGrid = Math.floor(minYLab / gridStep) * gridStep;
+    for (let y0 = firstGrid; y0 <= maxYLab; y0 += gridStep) {
+      const yR = ambientPointRindler(tau, y0);
+      if (yR >= -WH / 2 && yR <= WH / 2) {
+        const py = toCanvas(0, yR, W, H).y;
+        ctx.beginPath();
+        ctx.moveTo(0, py);
+        ctx.lineTo(W - 16, py);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // 2. Rindler-Ereignishorizont y_H = -c² / a (falls im sichtbaren Bereich)
+    if (yHor >= -WH / 2 && yHor <= WH / 2) {
+      const pyH = toCanvas(0, yHor, W, H).y;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 85, 102, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, pyH);
+      ctx.lineTo(W - 16, pyH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ff5566';
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.fillText(`Rindler-Horizont y_H = -c²/α = ${yHor.toFixed(2)}`, 16, pyH - 6);
+      ctx.restore();
+    }
+
+    // 3. Wellenfronten zu festen Aussende-Eigenzeiten τ_e (gekrümmte Kreise im Rindler-Raum!)
+    // Im Laborsystem ist eine Wellenfront von τ_e ein Kreis um (0, y_src(τ_e)) mit Radius r_lab = c*(t_lab - t_src(τ_e)).
+    // Durch Parametrisierung über den Laborsystem-Winkel θ ∈ [-π/2, +π/2] lässt sich jeder Punkt
+    // der Wellenfront exakt in das Rindler-System transformieren!
+    ctx.save();
+    ctx.lineWidth = 1.25;
+    const teStep = Math.max(0.25, tauMax / 7);
+    for (let te = 0; te <= Math.min(tau, tauMax) + 1e-9; te += teStep) {
+      const sTe = labState(te);
+      // Emissionspunkt (wo sich der damalige Raumpunkt der Emission jetzt befindet)
+      const yEmitR = ambientPointRindler(tau, sTe.yLab);
+      const pEmit = toCanvas(0, yEmitR, W, H);
+
+      // Zeichne die gekrümmte Wellenfront
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+      ctx.beginPath();
+      let started = false;
+      const steps = 64;
+      for (let s = 0; s <= steps; s++) {
+        const th = -Math.PI / 2 + (s / steps) * Math.PI;
+        const pt = lightPointRindlerFromEvent(tau, te, th);
+        if (pt && pt.yR > yHor + 1e-4) {
+          const cp = toCanvas(pt.xR, pt.yR, W, H);
+          if (!started) {
+            ctx.moveTo(cp.x, cp.y);
+            started = true;
+          } else {
+            ctx.lineTo(cp.x, cp.y);
+          }
+        }
+      }
+      ctx.stroke();
+
+      // Kleiner Marker am mitbewegten Emissionspunkt links
+      if (yEmitR >= -WH / 2 && yEmitR <= WH / 2) {
+        ctx.fillStyle = 'rgba(255, 179, 71, 0.75)';
+        ctx.beginPath();
+        ctx.arc(6, pEmit.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 4. Wand rechts mit Intensitätsanzeige der auftreffenden Wellen
+    ctx.fillStyle = '#10152b';
+    ctx.fillRect(W - 16, 0, 16, H);
+    for (let j = 0; j < GH; j++) {
+      const e = Math.min(1, lastCol[j] * lastCol[j] * 1.6);
+      ctx.fillStyle = `rgba(255, ${150 + (90 * e) | 0}, ${80 + (120 * e) | 0}, ${0.12 + 0.88 * e})`;
+      ctx.fillRect(W - 16, (j * H) / GH, 16, H / GH + 1);
+    }
+
+    // 5. Stationäre Quelle links in der Mitte (x = 0, y = 0)
+    const pSrc = toCanvas(0, 0, W, H);
+    const x0 = 8;
+    ctx.save();
+    ctx.fillStyle = '#ffb347';
+    ctx.shadowColor = '#ffb347';
+    ctx.shadowBlur = 20;
+    ctx.beginPath();
+    ctx.arc(x0, pSrc.y, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 6. Mitbewegtes Lineal im fallenden Raum vs. Ruhelänge (Lorentzkontraktion 1/γ)
+    // Das Lineal ruht im Außenraum um yLab0 = 0 (Ruhelänge L0 = 0.25 * zoom)
+    {
+      const L0 = 0.25 * zoom;
+      const yTopR = ambientPointRindler(tau, +L0 / 2);
+      const yBotR = ambientPointRindler(tau, -L0 / 2);
+      const yMidR = ambientPointRindler(tau, 0);
+      const Lc = Math.max(0, yTopR - yBotR);
+      const rx = x0 + 34;
+
+      if (yMidR >= -WH / 2 - L0 && yMidR <= WH / 2 + L0) {
+        const pyTop = toCanvas(0, yTopR, W, H).y;
+        const pyBot = toCanvas(0, yBotR, W, H).y;
+        const pyMid = toCanvas(0, yMidR, W, H).y;
+        const pyRestTop = toCanvas(0, yMidR + L0 / 2, W, H).y;
+        const pyRestBot = toCanvas(0, yMidR - L0 / 2, W, H).y;
+
+        // Gestrichelte Ruhelänge zum direkten Vergleich
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(rx - 9, pyRestTop); ctx.lineTo(rx + 9, pyRestTop);
+        ctx.moveTo(rx, pyRestTop); ctx.lineTo(rx, pyRestBot);
+        ctx.moveTo(rx - 9, pyRestBot); ctx.lineTo(rx + 9, pyRestBot);
+        ctx.stroke();
+        ctx.restore();
+
+        // Kontrahiertes Lineal im bewegten Raum
+        ctx.strokeStyle = '#7dffb0';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(rx, pyTop);
+        ctx.lineTo(rx, pyBot);
+        ctx.stroke();
+
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let k = 0; k <= 10; k++) {
+          const yy = pyTop + (k * (pyBot - pyTop)) / 10;
+          const tickW = k % 5 === 0 ? 8 : 4.5;
+          ctx.moveTo(rx - tickW, yy);
+          ctx.lineTo(rx + tickW, yy);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#7dffb0';
+        ctx.font = '12.5px system-ui, sans-serif';
+        ctx.fillText(
+          `Raum-Lineal L = ${Lc.toFixed(3)} (Ruhe ${L0.toFixed(2)}, 1/γ = ${(1 / st.gamma).toFixed(3)})`,
+          rx + 14,
+          pyMid + 4
+        );
+      }
+    }
+
+    // 7. Gekrümmte Lichtbahn & Punkt auf der allerersten Wellenfront (Start bei τ = 0, x = 0, y = 0)
+    {
+      // Zeichne die gesamte bisherige gekrümmte Geodäte im Rindler-Raum
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const trailSteps = 80;
+      let started = false;
+      for (let s = 0; s <= trailSteps; s++) {
+        const tSample = (s / trailSteps) * tau;
+        const pt = lightPointRindler(tSample, phiRad);
+        if (pt.xR <= WW * 1.2 && Math.abs(pt.yR) <= WH * 1.2) {
+          const cp = toCanvas(pt.xR, pt.yR, W, H);
+          if (!started) {
+            ctx.moveTo(cp.x, cp.y);
+            started = true;
+          } else {
+            ctx.lineTo(cp.x, cp.y);
+          }
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Aktuelle Position des Lichtpunkts
+      const curPt = lightPointRindler(tau, phiRad);
+      const cpCur = toCanvas(curPt.xR, curPt.yR, W, H);
+
+      // Verbindungslinie Quelle (0,0) <-> Lichtpunkt
+      ctx.save();
+      ctx.strokeStyle = '#ffb347';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(x0, pSrc.y);
+      ctx.lineTo(cpCur.x, cpCur.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Leuchtender Lichtpunkt
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(cpCur.x, cpCur.y, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Abstands- und Geschwindigkeits-Anzeige
+      const distR = Math.hypot(curPt.xR, curPt.yR);
+      const eps = 0.005;
+      const ptPlus = lightPointRindler(tau + eps, phiRad);
+      const ptMinus = lightPointRindler(Math.max(0, tau - eps), phiRad);
+      const dPlus = Math.hypot(ptPlus.xR, ptPlus.yR);
+      const dMinus = Math.hypot(ptMinus.xR, ptMinus.yR);
+      const dtSpan = (tau + eps) - Math.max(0, tau - eps);
+      const relRate = ((dPlus - dMinus) / dtSpan) / c;
+
+      ctx.fillStyle = '#ffb347';
+      ctx.font = '13.5px system-ui, sans-serif';
+      const midX = Math.min(W - 140, Math.max(20, (x0 + cpCur.x) / 2 + 8));
+      const midY = Math.min(H - 20, Math.max(30, (pSrc.y + cpCur.y) / 2 - 8));
+      ctx.fillText(`d = ${distR.toFixed(2)}`, midX, midY);
+
+      ctx.fillText(`Abstandsänderung dd/dτ: ${relRate >= 0 ? '+' : ''}${relRate.toFixed(2)} c`, 18, 66);
+    }
+
+    // 8. HUD-Telemetrie oben links & rechts
+    ctx.fillStyle = '#e8ecf8';
+    ctx.font = 'bold 14px system-ui, sans-serif';
+    const phaseTxt = tau <= tauMax ? 'Beschleunigung aktiv' : 'Trägheitsflug (v = const)';
+    ctx.fillText(`Eigenzeit τ = ${tau.toFixed(2)} s  |  ${phaseTxt}`, 18, 24);
+    ctx.font = '13.5px system-ui, sans-serif';
+    ctx.fillStyle = '#7dffb0';
+    ctx.fillText(
+      `v = ${st.beta.toFixed(4)} c   |   γ = ${st.gamma.toFixed(2)}   |   1/γ = ${(1 / st.gamma).toFixed(4)}`,
+      18,
+      45
+    );
+
+    ctx.fillStyle = '#e8ecf8';
+    ctx.textAlign = 'right';
+    ctx.fillText('Wand (mitbewegt)', W - 24, 24);
+    ctx.fillStyle = '#ffb347';
+    ctx.textAlign = 'left';
+    ctx.fillText('Quelle (ruhend)', 22, pSrc.y - 12);
+  }
+
+  // Hilfsfunktion: Punkt einer Wellenfront von Aussende-Eigenzeit te unter Laborsystem-Winkel θ
+  function lightPointRindlerFromEvent(tauNow, te, thetaRad) {
+    const sTe = labState(te);
+    const sn = Math.sin(thetaRad);
+    const cs = Math.cos(thetaRad);
+    const invA = (c * c) / aPhys;
+
+    if (tauNow <= tauMax) {
+      const u = (aPhys * tauNow) / c;
+      const sh = Math.sinh(u);
+      const ch = Math.cosh(u);
+      // Im Laborsystem:
+      //   x_lab = c * (t_lab - sTe.tLab) * cs
+      //   y_lab = sTe.yLab + c * (t_lab - sTe.tLab) * sn
+      // Gleichzeitigkeits-Hyperebene der Rakete:
+      //   c * t_lab = R * sh   und   y_lab = R * ch - invA
+      // Einsetzen von t_lab = (R / c) * sh in y_lab:
+      //   R * ch - invA = sTe.yLab + (R * sh - c * sTe.tLab) * sn
+      //   R * (ch - sn * sh) = sTe.yLab + invA - c * sTe.tLab * sn
+      const denom = ch - sn * sh;
+      if (denom <= 1e-6) return null;
+      const R = (sTe.yLab + invA - c * sTe.tLab * sn) / denom;
+      if (R <= 0) return null;
+      const tLab = (R / c) * sh;
+      if (tLab < sTe.tLab) return null;
+      const yR = R - invA;
+      const xR = c * (tLab - sTe.tLab) * cs;
+      return { xR, yR };
+    } else {
+      const uMax = (aPhys * tauMax) / c;
+      const shMax = Math.sinh(uMax);
+      const chMax = Math.cosh(uMax);
+      const dt = tauNow - tauMax;
+      const t0 = (invA / c) * shMax;
+      const y0 = invA * (chMax - 1);
+      // t_lab = t0 + chMax * dt + (shMax / c) * yR
+      // y_lab = y0 + c * shMax * dt + chMax * yR = sTe.yLab + c * (t_lab - sTe.tLab) * sn
+      const denom = chMax - sn * shMax;
+      if (denom <= 1e-6) return null;
+      const num = sTe.yLab + c * (t0 + chMax * dt - sTe.tLab) * sn - y0 - c * shMax * dt;
+      const yR = num / denom;
+      const tLab = t0 + chMax * dt + (shMax / c) * yR;
+      if (tLab < sTe.tLab) return null;
+      const xR = c * (tLab - sTe.tLab) * cs;
+      return { xR, yR };
+    }
+  }
+
+  // Graph 1: Positionen im Rindler-System & Abstand d(τ) über Eigenzeit τ
+  function drawGraph1() {
+    const W = gc.width, H = gc.height;
+    const L = 54, R = 16, Tp = 30, B = 32;
+    const pw = W - L - R, ph = H - Tp - B;
+    gx.clearRect(0, 0, W, H);
+
+    const phiRad = (ang * Math.PI) / 180;
+    const yMin = -WH * 0.6;
+    const yMax = Math.max(WH * 0.8, WW * 1.1);
+    const ySpan = yMax - yMin;
+
+    const X = q => L + (q / cycle) * pw;
+    const Y = v => Tp + (1 - (v - yMin) / ySpan) * ph;
+
+    gx.font = '12.5px system-ui, sans-serif';
+    gx.lineWidth = 1;
+
+    // Horizontale Gitterlinien
+    const stepY = ySpan / 4;
+    for (let i = 0; i <= 4; i++) {
+      const val = yMin + i * stepY;
+      gx.strokeStyle = Math.abs(val) < 1e-6 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)';
+      gx.beginPath();
+      gx.moveTo(L, Y(val));
+      gx.lineTo(W - R, Y(val));
+      gx.stroke();
+
+      gx.fillStyle = '#8b94b3';
+      gx.textAlign = 'right';
+      gx.fillText(val.toFixed(2), L - 7, Y(val) + 4);
+    }
+
+    // Zeitachse τ
+    gx.textAlign = 'center';
+    const stepT = Math.max(1, Math.ceil(cycle / 8));
+    for (let s = 0; s <= cycle; s += stepT) {
+      gx.fillText(s.toFixed(0), X(s), H - B + 16);
+    }
+    gx.fillText('Eigenzeit τ der Quelle (s)', L + pw / 2, H - 5);
+
+    // Markierung Ende der Beschleunigung
+    gx.setLineDash([4, 4]);
+    gx.strokeStyle = 'rgba(255, 179, 71, 0.45)';
+    gx.beginPath();
+    gx.moveTo(X(tauMax), Tp);
+    gx.lineTo(X(tauMax), H - B);
+    gx.stroke();
+    gx.setLineDash([]);
+    gx.fillStyle = 'rgba(255, 179, 71, 0.85)';
+    gx.textAlign = 'left';
+    gx.fillText('v_max erreicht', Math.min(W - 95, X(tauMax) + 5), Tp + 14);
+
+    // Kurven:
+    // 1. Startpunkt des Außenraums y_Raum(τ) (fällt nach unten Richtung Horizont)
+    // 2. y-Koordinate des Lichtpunkts y_Licht(τ) (krümmt sich nach unten!)
+    // 3. Abstand d(τ) zwischen Quelle (0,0) und Lichtpunkt
+    const funcs = [
+      q => ambientPointRindler(q, 0),
+      q => lightPointRindler(q, phiRad).yR,
+      q => {
+        const p = lightPointRindler(q, phiRad);
+        return Math.hypot(p.xR, p.yR);
+      }
+    ];
+    const cols = ['#ffb347', '#ffffff', '#5ec8ff'];
+    const names = ['Raumpunkt y(τ)', 'Lichtpunkt y(τ)', 'Abstand d(τ)'];
+
+    let legX = L + 8;
+    funcs.forEach((fn, idx) => {
+      for (let pass = 0; pass < 2; pass++) {
+        gx.strokeStyle = cols[idx];
+        gx.globalAlpha = pass ? 1 : 0.28;
+        gx.lineWidth = pass ? 2.3 : 1.4;
+        gx.beginPath();
+        const end = pass ? Math.min(tau, cycle) : cycle;
+        const samples = 220;
+        for (let k = 0; k <= samples; k++) {
+          const q = (k / samples) * end;
+          const vy = Math.max(yMin, Math.min(yMax, fn(q)));
+          if (k === 0) gx.moveTo(X(q), Y(vy));
+          else gx.lineTo(X(q), Y(vy));
+        }
+        gx.stroke();
+      }
+      gx.globalAlpha = 1;
+      const curV = Math.max(yMin, Math.min(yMax, fn(tau)));
+      gx.fillStyle = cols[idx];
+      gx.beginPath();
+      gx.arc(X(tau), Y(curV), 4.5, 0, Math.PI * 2);
+      gx.fill();
+
+      gx.textAlign = 'left';
+      gx.fillText(names[idx], legX, 17);
+      legX += gx.measureText(names[idx]).width + 22;
+    });
+
+    // Aktueller Zeit-Cursor
+    gx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    gx.lineWidth = 1;
+    gx.beginPath();
+    gx.moveTo(X(tau), Tp);
+    gx.lineTo(X(tau), H - B);
+    gx.stroke();
+  }
+
+  // Graph 2: Relativistische Kenngrößen β(τ), 1/γ(τ) und γ(τ) (bis γ ≈ 70.71 bei β = 0.9999)
+  function drawGraph2() {
+    const W = hc.width, H = hc.height;
+    const L = 54, R = 56, Tp = 30, B = 32;
+    const pw = W - L - R, ph = H - Tp - B;
+    hx.clearRect(0, 0, W, H);
+
+    const gammaMax = 1 / Math.sqrt(1 - betaMax * betaMax);
+    const gScaleMax = Math.max(2, Math.ceil(gammaMax * 1.05));
+
+    const X = q => L + (q / cycle) * pw;
+    const Y = v => Tp + (1 - v) * ph;
+    const YG = g => Y((g - 1) / (gScaleMax - 1));
+
+    hx.font = '12.5px system-ui, sans-serif';
+    hx.lineWidth = 1;
+
+    for (let i = 0; i <= 4; i++) {
+      const v = i * 0.25;
+      hx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      hx.beginPath();
+      hx.moveTo(L, Y(v));
+      hx.lineTo(W - R, Y(v));
+      hx.stroke();
+
+      // Linke Achse: β und 1/γ (0.00 bis 1.00)
+      hx.fillStyle = '#8b94b3';
+      hx.textAlign = 'right';
+      hx.fillText(v.toFixed(2), L - 7, Y(v) + 4);
+
+      // Rechte Achse: Lorentz-Faktor γ (1 bis gScaleMax)
+      const gTick = 1 + v * (gScaleMax - 1);
+      hx.fillStyle = '#ff6fb5';
+      hx.textAlign = 'left';
+      hx.fillText(gTick >= 10 ? gTick.toFixed(1) : gTick.toFixed(2), W - R + 7, Y(v) + 4);
+    }
+
+    hx.fillStyle = '#8b94b3';
+    hx.textAlign = 'center';
+    const stepT = Math.max(1, Math.ceil(cycle / 8));
+    for (let s = 0; s <= cycle; s += stepT) {
+      hx.fillText(s.toFixed(0), X(s), H - B + 16);
+    }
+    hx.fillText('Eigenzeit τ der Quelle (s)', L + pw / 2, H - 5);
+
+    const curves = [
+      { f: q => labState(q).beta, y: Y, col: '#ffb347', n: 'β = v/c (links)' },
+      { f: q => 1 / labState(q).gamma, y: Y, col: '#7dffb0', n: '1/γ Längenkontraktion (links)' },
+      { f: q => labState(q).gamma, y: YG, col: '#ff6fb5', n: `γ Lorentz-Faktor (rechts, max ${gammaMax.toFixed(1)})` }
+    ];
+
+    let legX = L + 8;
+    curves.forEach(o => {
+      for (let pass = 0; pass < 2; pass++) {
+        hx.strokeStyle = o.col;
+        hx.globalAlpha = pass ? 1 : 0.28;
+        hx.lineWidth = pass ? 2.3 : 1.4;
+        hx.beginPath();
+        const end = pass ? Math.min(tau, cycle) : cycle;
+        const samples = 220;
+        for (let k = 0; k <= samples; k++) {
+          const q = (k / samples) * end;
+          const py = o.y(o.f(q));
+          if (k === 0) hx.moveTo(X(q), py);
+          else hx.lineTo(X(q), py);
+        }
+        hx.stroke();
+      }
+      hx.globalAlpha = 1;
+      hx.fillStyle = o.col;
+      hx.beginPath();
+      hx.arc(X(tau), o.y(o.f(tau)), 4.5, 0, Math.PI * 2);
+      hx.fill();
+
+      hx.textAlign = 'left';
+      hx.fillText(o.n, legX, 17);
+      legX += hx.measureText(o.n).width + 20;
+    });
+
+    hx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    hx.lineWidth = 1;
+    hx.beginPath();
+    hx.moveTo(X(tau), Tp);
+    hx.lineTo(X(tau), H - B);
+    hx.stroke();
+  }
+
+  function frame(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - lastFrame) / 1000));
+    lastFrame = now;
+
+    if (!paused) {
+      tau += dt;
+      if (tau > cycle) tau = 0;
+    }
+
+    computeField();
+    draw();
+    drawGraph1();
+    drawGraph2();
+    requestAnimationFrame(frame);
+  }
+
+  // UI-Synchronisation
+  const mInput = document.getElementById('m');
+  const accInput = document.getElementById('acc');
+  const zInput = document.getElementById('z');
+  const lInput = document.getElementById('l');
+  const aInput = document.getElementById('a');
+
+  function updateControls(resetTime = true) {
+    betaMax = sliderToBeta(+mInput.value);
+    alpha = +accInput.value;
+    zoom = +zInput.value;
+    lam0 = +lInput.value;
+    ang = +aInput.value;
+
+    document.getElementById('mv').textContent = `${betaMax.toFixed(4)} c`;
+    document.getElementById('accv').textContent = `${alpha.toFixed(2)} c/s`;
+    document.getElementById('zv').textContent = `${zoom.toFixed(1)}× (${(BASE_WW * zoom).toFixed(1)} × ${(BASE_WH * zoom).toFixed(1)})`;
+    document.getElementById('lv').textContent = lam0.toFixed(2);
+    document.getElementById('av').textContent = `${ang >= 0 ? '+' : ''}${ang}°`;
+
+    setup();
+    if (resetTime) tau = 0;
+  }
+
+  mInput.value = betaToSlider(betaMax);
+  mInput.addEventListener('input', () => updateControls(true));
+  accInput.addEventListener('input', () => updateControls(true));
+  zInput.addEventListener('input', () => updateControls(false));
+  lInput.addEventListener('input', () => updateControls(false));
+  aInput.addEventListener('input', () => {
+    ang = +aInput.value;
+    document.getElementById('av').textContent = `${ang >= 0 ? '+' : ''}${ang}°`;
+  });
+
+  document.getElementById('p').addEventListener('click', e => {
+    paused = !paused;
+    e.target.textContent = paused ? 'Weiter' : 'Pause';
+  });
+
+  document.getElementById('r').addEventListener('click', () => {
+    tau = 0;
+  });
+
+  // Schnellwahl-Buttons für relativistische Geschwindigkeiten
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetBeta = parseFloat(btn.dataset.beta);
+      mInput.value = betaToSlider(targetBeta);
+      // Bei extrem hohen Geschwindigkeiten Raum automatisch etwas vergrößern, falls noch auf 1x
+      if (targetBeta >= 0.999 && +zInput.value < 3) {
+        zInput.value = targetBeta >= 0.9999 ? 6 : 3;
+      }
+      updateControls(true);
+    });
+  });
+
+  // Vollbild-Modus
+  const fsBtn = document.getElementById('fsBtn');
+  fsBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fsBtn.textContent = document.fullscreenElement ? '✕ Vollbild beenden' : '⛶ Vollbild';
+  });
+
+  updateControls(true);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
