@@ -1,0 +1,32 @@
+{
+  "running": true,
+  "speed": 2.2,
+  "viewMode": "wave",
+  "screenDisplayMode": "combined",
+  "apertureMode": "double",
+  "holeSeparation": 0.04,
+  "showScreen2D": true,
+  "screen2DEnlarged": true,
+  "screenGain": 1.6,
+  "showGraph": true,
+  "showRays": true,
+  "theme": "ocean",
+  "wallX": 0.3,
+  "holeY": 0.415,
+  "holeDiameter": 4,
+  "screenX": 0.925,
+  "s1": {
+    "enabled": true,
+    "wavelength": 723,
+    "amplitude": 1,
+    "x": 0.16,
+    "y": 0.39
+  },
+  "s2": {
+    "enabled": true,
+    "wavelength": 412,
+    "amplitude": 1,
+    "x": 0.15886375591793792,
+    "y": 0.415
+  }
+}

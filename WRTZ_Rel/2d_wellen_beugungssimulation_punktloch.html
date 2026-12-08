@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2D-Beugungs- &amp; Streuungssimulation am Punktloch</title>
+  <style>
+    /* ==========================================================================
+       CSS-Variablen & Farb-Themes (Deep Ocean Blue als Standard)
+       ========================================================================== */
+    :root, [data-theme="ocean"] {
+      --bg-app: #061325;
+      --bg-panel: rgba(10, 26, 48, 0.90);
+      --bg-card: rgba(15, 38, 69, 0.75);
+      --bg-input: #08182e;
+      --border-color: rgba(56, 189, 248, 0.25);
+      --border-strong: rgba(56, 189, 248, 0.5);
+      --text-main: #e2f1ff;
+      --text-muted: #8cb3d9;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-text: #04101f;
+      --danger: #f43f5e;
+      --success: #10b981;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      --canvas-bg: #030914;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0d0f12;
+      --bg-panel: rgba(22, 25, 31, 0.92);
+      --bg-card: rgba(33, 37, 46, 0.78);
+      --bg-input: #121418;
+      --border-color: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.3);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #a855f7;
+      --accent-hover: #9333ea;
+      --accent-text: #ffffff;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      --canvas-bg: #07080a;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-panel: rgba(255, 255, 255, 0.94);
+      --bg-card: rgba(241, 245, 249, 0.9);
+      --bg-input: #ffffff;
+      --border-color: rgba(15, 23, 42, 0.14);
+      --border-strong: rgba(15, 23, 42, 0.3);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-text: #ffffff;
+      --danger: #e11d48;
+      --success: #059669;
+      --shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      --canvas-bg: #080d17; /* Dunkles Optik-Labor für Wellenkontrast */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ==========================================================================
+       Hauptlayout & Zeichenfläche
+       ========================================================================== */
+    #app-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    #sim-stage {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      background: var(--canvas-bg);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* ==========================================================================
+       Schwebende Kopfzeile / Schnell-Werkzeugleiste
+       ========================================================================== */
+    #top-bar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 6px 10px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+    }
+
+    .app-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 4px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+      border: 1px solid var(--border-color);
+    }
+
+    button, select {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.icon-btn {
+      padding: 6px 10px;
+      font-size: 0.95rem;
+      min-width: 34px;
+    }
+
+    /* ==========================================================================
+       Einklappbares Einstellungs-Panel (Rechts)
+       ========================================================================== */
+    #sidebar {
+      position: relative;
+      width: 375px;
+      max-width: 92vw;
+      height: 100%;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-left: 1px solid var(--border-color);
+      box-shadow: -8px 0 30px rgba(0, 0, 0, 0.35);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), margin-right 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #sidebar.collapsed {
+      margin-right: -375px;
+      transform: translateX(100%);
+      pointer-events: none;
+    }
+
+    @media (max-width: 820px) {
+      #sidebar {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 340px;
+      }
+      #sidebar.collapsed {
+        margin-right: 0;
+        transform: translateX(100%);
+      }
+    }
+
+    .sidebar-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-header h2 {
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sidebar-content::-webkit-scrollbar {
+      width: 6px;
+    }
+    .sidebar-content::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 3px;
+    }
+
+    /* Karten & Sektionen */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .source-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 6px;
+      box-shadow: 0 0 8px currentColor;
+      vertical-align: middle;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+
+    .control-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      color: var(--text-main);
+      font-size: 0.78rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+      cursor: pointer;
+    }
+
+    /* Spektrum-Vorschau-Balken unter Wellenlängen-Slider */
+    .spectrum-bar {
+      height: 5px;
+      width: 100%;
+      border-radius: 4px;
+      background: linear-gradient(
+        to right,
+        #610094 0%,
+        #3b00ff 13%,
+        #0099ff 27%,
+        #00ff66 43%,
+        #ccff00 57%,
+        #ff8800 72%,
+        #ff0000 88%,
+        #800000 100%
+      );
+      opacity: 0.85;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider-toggle {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      transition: .2s;
+      border-radius: 20px;
+    }
+    .slider-toggle:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 2px;
+      bottom: 2px;
+      background-color: var(--text-muted);
+      transition: .2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider-toggle {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+    input:checked + .slider-toggle:before {
+      transform: translateX(16px);
+      background-color: var(--accent-text);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Einklappbare Physik-Info */
+    details.physics-info {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      line-height: 1.48;
+      color: var(--text-muted);
+    }
+    details.physics-info summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text-main);
+      font-size: 0.83rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.physics-info summary::-webkit-details-marker {
+      display: none;
+    }
+    details.physics-info p {
+      margin-top: 8px;
+    }
+    .formula-box {
+      margin-top: 7px;
+      padding: 6px 8px;
+      background: var(--bg-input);
+      border-radius: 7px;
+      border: 1px solid var(--border-color);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--accent);
+      font-size: 0.75rem;
+    }
+
+    /* Hinweispille unten links */
+    #hint-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 15;
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      pointer-events: none;
+      box-shadow: var(--shadow);
+    }
+
+    /* ==========================================================================
+       2D-Schirmbild-Fenster (Mattscheibe / Kamera-Projektion am Detektorschirm)
+       ========================================================================== */
+    #screen-projection-card {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      z-index: 18;
+      width: 268px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #screen-projection-card.hidden {
+      display: none;
+    }
+
+    #screen-projection-card.enlarged {
+      width: min(440px, calc(100% - 28px));
+    }
+
+    .proj-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .proj-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .proj-header-actions button {
+      padding: 3px 7px;
+      font-size: 0.72rem;
+      border-radius: 6px;
+    }
+
+    #screen2d-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #02050a;
+    }
+
+    #screen2dCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .proj-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .proj-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .proj-controls input[type="range"] {
+      flex: 1;
+      height: 5px;
+    }
+
+    /* Toast-Nachricht (kein alert()) */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--accent);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      z-index: 100;
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 600px) {
+      .app-title span.title-text {
+        display: none;
+      }
+      #hint-pill {
+        display: none;
+      }
+      #screen-projection-card {
+        width: 210px;
+        bottom: 10px;
+        right: 10px;
+        padding: 8px 9px;
+      }
+    }
+  </style>
+</head>
+<body data-theme="ocean">
+  <div id="app-container">
+    <!-- Hauptzeichenfläche -->
+    <div id="sim-stage">
+      <canvas id="waveCanvas"></canvas>
+
+      <!-- Schwebende obere Werkzeugleiste -->
+      <div id="top-bar">
+        <div class="toolbar-group">
+          <div class="app-title">
+            <span>🌊</span>
+            <span class="title-text">Punktloch-Beugung &amp; Interferenz</span>
+            <span class="badge">2 Frequenzen</span>
+          </div>
+          <button id="btn-play-pause" class="primary" title="Simulation starten/pausieren">⏸ Pause</button>
+          <button id="btn-reset-quick" title="Standardwerte wiederherstellen">↺ Reset</button>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="btn-toggle-screen2d" class="primary" title="2D-Schirmbild (Mattscheibe) ein-/ausblenden">🎯 2D-Schirmbild</button>
+          <select id="theme-select" title="Farb-Theme wählen" aria-label="Farb-Theme">
+            <option value="ocean">Theme: Deep Ocean</option>
+            <option value="dark">Theme: Labor Dunkel</option>
+            <option value="light">Theme: Hell</option>
+          </select>
+          <button id="btn-fullscreen" class="icon-btn" title="Vollbild umschalten" aria-label="Vollbild">⛶</button>
+          <button id="btn-toggle-sidebar" class="primary" title="Einstellungen ein-/ausklappen">⚙ Einstellungen</button>
+        </div>
+      </div>
+
+      <!-- 2D-Projektionsbild auf dem Detektorschirm (Mattscheiben-Ansicht) -->
+      <section id="screen-projection-card" aria-label="2D-Beugungsbild am Detektorschirm">
+        <div class="proj-header">
+          <span>🎯 Bild am Detektorschirm (2D)</span>
+          <div class="proj-header-actions">
+            <button id="btn-screen2d-size" title="2D-Schirmbild vergrößern/verkleinern">⤢ Groß</button>
+            <button id="btn-screen2d-close" title="2D-Schirmbild ausblenden">✕</button>
+          </div>
+        </div>
+
+        <div id="screen2d-wrapper">
+          <canvas id="screen2dCanvas" width="240" height="240"></canvas>
+        </div>
+
+        <div class="proj-controls">
+          <span title="Belichtungsverstärkung zum Sichtbarmachen schwacher äußerer Airy-Beugungsringe">Belichtung:</span>
+          <input type="range" id="screen-gain" min="0.5" max="8.0" step="0.1" value="2.2" />
+          <span id="screen-gain-val" class="control-value">2.2×</span>
+        </div>
+
+        <div class="proj-meta">
+          <span id="airy-info-1">r₁(Airy): -- mm</span>
+          <span id="airy-info-2">r₂(Airy): -- mm</span>
+        </div>
+      </section>
+
+      <div id="hint-pill">
+        💡 Tipp: Ziehe <strong>Quelle 1</strong>, <strong>Quelle 2</strong> oder das <strong>Punktloch</strong> direkt auf der Fläche!
+      </div>
+    </div>
+
+    <!-- Einklappbares Einstellungs-Panel -->
+    <aside id="sidebar" aria-label="Steuerleiste">
+      <div class="sidebar-header">
+        <h2>Optik-Labor Parameter</h2>
+        <button id="btn-close-sidebar" class="icon-btn" title="Panel einklappen">✕</button>
+      </div>
+
+      <div class="sidebar-content">
+        <!-- Presets / Voreinstellungen -->
+        <div class="card">
+          <div class="card-header">
+            <span>🎯 Szenario-Voreinstellungen</span>
+          </div>
+          <div class="grid-2">
+            <button data-preset="redBlue">🔴🔵 Rot &amp; Blau</button>
+            <button data-preset="beating">〰️ Schwebung (Δf)</button>
+            <button data-preset="oblique">📐 Schräger Einfall</button>
+            <button data-preset="wideHole">🔦 Breite Öffnung</button>
+          </div>
+        </div>
+
+        <!-- Lichtquelle 1 -->
+        <div class="card" id="card-s1">
+          <div class="card-header">
+            <span><span class="source-dot" id="dot-s1"></span>Lichtquelle 1</span>
+            <label class="switch" title="Quelle 1 ein-/ausschalten">
+              <input type="checkbox" id="s1-enabled" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>Wellenlänge λ₁ (Frequenz f₁)</span>
+              <span class="control-value" id="s1-wl-val">650 nm (461 THz)</span>
+            </div>
+            <input type="range" id="s1-wl" min="380" max="750" step="1" value="650" />
+            <div class="spectrum-bar"></div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>Amplitude / Intensität E₁</span>
+              <span class="control-value" id="s1-amp-val">100 %</span>
+            </div>
+            <input type="range" id="s1-amp" min="0" max="150" step="5" value="100" />
+          </div>
+
+          <div class="grid-2">
+            <div class="control-row">
+              <div class="control-label">
+                <span>X-Position</span>
+                <span class="control-value" id="s1-x-val">16 %</span>
+              </div>
+              <input type="range" id="s1-x" min="4" max="44" step="0.5" value="16" />
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Y-Position</span>
+                <span class="control-value" id="s1-y-val">34 %</span>
+              </div>
+              <input type="range" id="s1-y" min="8" max="92" step="0.5" value="34" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Lichtquelle 2 -->
+        <div class="card" id="card-s2">
+          <div class="card-header">
+            <span><span class="source-dot" id="dot-s2"></span>Lichtquelle 2</span>
+            <label class="switch" title="Quelle 2 ein-/ausschalten">
+              <input type="checkbox" id="s2-enabled" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>Wellenlänge λ₂ (Frequenz f₂)</span>
+              <span class="control-value" id="s2-wl-val">470 nm (638 THz)</span>
+            </div>
+            <input type="range" id="s2-wl" min="380" max="750" step="1" value="470" />
+            <div class="spectrum-bar"></div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>Amplitude / Intensität E₂</span>
+              <span class="control-value" id="s2-amp-val">100 %</span>
+            </div>
+            <input type="range" id="s2-amp" min="0" max="150" step="5" value="100" />
+          </div>
+
+          <div class="grid-2">
+            <div class="control-row">
+              <div class="control-label">
+                <span>X-Position</span>
+                <span class="control-value" id="s2-x-val">16 %</span>
+              </div>
+              <input type="range" id="s2-x" min="4" max="44" step="0.5" value="16" />
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Y-Position</span>
+                <span class="control-value" id="s2-y-val">66 %</span>
+              </div>
+              <input type="range" id="s2-y" min="8" max="92" step="0.5" value="66" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Punktloch & Blende -->
+        <div class="card">
+          <div class="card-header">
+            <span>🕳️ Blenden-Modus &amp; Punktlöcher</span>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>Blenden-Konfiguration</span>
+            </div>
+            <select id="aperture-mode">
+              <option value="single">Ein Punktloch (Einzelbeugung)</option>
+              <option value="double">Zwei Punktlöcher (Doppelloch-Interferenz)</option>
+              <option value="none">Ohne Blende (Freie Wellenüberlagerung)</option>
+            </select>
+          </div>
+
+          <div class="control-row" id="row-hole-d">
+            <div class="control-label">
+              <span>Lochdurchmesser d (Beugungsgrad)</span>
+              <span class="control-value" id="hole-d-val">0.8 µm (Punktloch)</span>
+            </div>
+            <input type="range" id="hole-d" min="4" max="110" step="1" value="12" />
+          </div>
+
+          <div class="control-row" id="row-hole-sep" style="display: none;">
+            <div class="control-label">
+              <span>Lochabstand a (Zwei Punktlöcher)</span>
+              <span class="control-value" id="hole-sep-val">14 %</span>
+            </div>
+            <input type="range" id="hole-sep" min="4" max="42" step="0.5" value="14" />
+          </div>
+
+          <div class="grid-2" id="row-wall-pos">
+            <div class="control-row">
+              <div class="control-label">
+                <span>Blenden-X</span>
+                <span class="control-value" id="wall-x-val">48 %</span>
+              </div>
+              <input type="range" id="wall-x" min="30" max="68" step="0.5" value="48" />
+            </div>
+            <div class="control-row">
+              <div class="control-label">
+                <span>Loch-Zentrum Y</span>
+                <span class="control-value" id="hole-y-val">50 %</span>
+              </div>
+              <input type="range" id="hole-y" min="15" max="85" step="0.5" value="50" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Darstellung & Detektorschirm -->
+        <div class="card">
+          <div class="card-header">
+            <span>📊 Darstellung &amp; Detektorschirm</span>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>Wellenfeld-Ansichtsmodus</span>
+            </div>
+            <select id="view-mode">
+              <option value="wave">Echtzeit-Wellenfeld (E₁ + E₂ Überlagerung)</option>
+              <option value="intensity">Zeitgemittelte Intensität (I ~ E²)</option>
+              <option value="split">Geteilte Ansicht (Oben λ₁ / Unten λ₂)</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>Schirmbild-Modus (2D-Mattscheibe)</span>
+            </div>
+            <select id="screen-display-mode">
+              <option value="combined">Beide Quellen + RGB-Farbmischung</option>
+              <option value="overlay-rings">Mit theoretischen 1. Airy-Ringen</option>
+              <option value="camera-obscura">Geometrische Lochkamera + Beugung</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>Animationsgeschwindigkeit</span>
+              <span class="control-value" id="speed-val">1.0×</span>
+            </div>
+            <input type="range" id="sim-speed" min="0.1" max="2.5" step="0.1" value="1.0" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <span>Detektorschirm-Position X</span>
+              <span class="control-value" id="screen-x-val">86 %</span>
+            </div>
+            <input type="range" id="screen-x" min="65" max="94" step="0.5" value="86" />
+          </div>
+
+          <div class="control-label" style="margin-top: 2px;">
+            <span>2D-Schirmbild-Fenster anzeigen</span>
+            <label class="switch">
+              <input type="checkbox" id="show-screen2d" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="control-label">
+            <span>1D-Intensitätskurve am Schirm anzeigen</span>
+            <label class="switch">
+              <input type="checkbox" id="show-graph" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="control-label">
+            <span>Geometrische Strahlenachsen einblenden</span>
+            <label class="switch">
+              <input type="checkbox" id="show-rays" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Speichern & Laden -->
+        <div class="card">
+          <div class="card-header">
+            <span>💾 Konfiguration sichern</span>
+          </div>
+          <div class="grid-2">
+            <button id="btn-export">⬇ JSON speichern</button>
+            <button id="btn-import">⬆ JSON laden</button>
+          </div>
+          <input type="file" id="file-import" accept=".json" style="display: none;" />
+        </div>
+
+        <!-- Physikalischer Info-Bereich -->
+        <details class="physics-info">
+          <summary>
+            <span>📘 Physik: Punktloch-Beugung &amp; 2 Frequenzen</span>
+            <span>▾</span>
+          </summary>
+          <p>
+            <strong>1. Huygens-Fresnel-Prinzip:</strong> Trifft eine Lichtwelle auf ein sehr kleines Punktloch (Durchmesser <em>d</em> in der Größenordnung der Wellenlänge <em>λ</em>), wirkt die Öffnung als Ausgangspunkt neuer Elementarwellen. Das Licht wird breit in den Halbraum hinter der Blende gestreut.
+          </p>
+          <p>
+            <strong>2. Wellenlängenabhängige Beugung:</strong> Langwelliges rotes Licht (z.&nbsp;B. 650&nbsp;nm) wird stärker gebeugt als kurzwelliges blaues Licht (470&nbsp;nm). Wird die Öffnung vergrößert, bündelt sich das Licht zunehmend entlang der geometrischen Sichtlinie.
+          </p>
+          <div class="formula-box">
+            Beugungswinkel (1. Minimum): sin(θ) ≈ 1,22 · λ / d<br />
+            Gesamtfeld: E(r, t) = E₁(r, t) + E₂(r, t)
+          </div>
+          <p>
+            <strong>3. Zwei verschiedene Frequenzen:</strong> Da <em>f₁ ≠ f₂</em> ist, ändert sich die relative Phasenlage zwischen beiden Wellen kontinuierlich mit der Zeit (optische Schwebung). Im zeitlichen Mittel addieren sich die Intensitäten inkohärent, während im Echtzeit-Wellenfeld wandernde Interferenz- und Schwebungsmuster entstehen.
+          </p>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast">Aktion ausgeführt</div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 2D-Wellen- & Beugungssimulation (Zwei Lichtquellen durch ein Punktloch)
+     * Eigenständige physikalische Echtzeit-Simulation auf HTML5 Canvas
+     * ============================================================================
+     */
+
+    // Standardkonfiguration der Simulation
+    const DEFAULT_STATE = {
+      running: true,
+      speed: 1.0,
+      viewMode: 'wave', // 'wave' | 'intensity' | 'split'
+      screenDisplayMode: 'combined', // 'combined' | 'overlay-rings' | 'camera-obscura'
+      apertureMode: 'single', // 'single' | 'double' | 'none'
+      holeSeparation: 0.14,   // Abstand zwischen den zwei Punktlöchern (0.04..0.42)
+      showScreen2D: true,
+      screen2DEnlarged: false,
+      screenGain: 2.2,
+      showGraph: true,
+      showRays: true,
+      theme: 'ocean',
+      wallX: 0.48,      // Relative X-Position der Blende (0..1)
+      holeY: 0.50,      // Relative Y-Position des Punktloch-Zentrums (0..1)
+      holeDiameter: 12, // Effektive Öffnungsbreite in Simulationspixeln (4..110)
+      screenX: 0.86,    // Relative X-Position des Detektorschirms
+      s1: {
+        enabled: true,
+        wavelength: 650, // nm (Rot)
+        amplitude: 1.0,
+        x: 0.16,
+        y: 0.34
+      },
+      s2: {
+        enabled: true,
+        wavelength: 470, // nm (Blau)
+        amplitude: 1.0,
+        x: 0.16,
+        y: 0.66
+      }
+    };
+
+    // Aktueller veränderlicher Zustand
+    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let simTime = 0;
+    let lastTimestamp = 0;
+
+    // DOM-Referenzen
+    const canvas = document.getElementById('waveCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const simStage = document.getElementById('sim-stage');
+    const sidebar = document.getElementById('sidebar');
+    const toastEl = document.getElementById('toast');
+
+    // 2D-Schirmbild-Canvas (Mattscheibe am Detektorschirm)
+    const screenProjCard = document.getElementById('screen-projection-card');
+    const screen2dCanvas = document.getElementById('screen2dCanvas');
+    const screen2dCtx = screen2dCanvas.getContext('2d');
+    const screen2dBuffer = document.createElement('canvas');
+    screen2dBuffer.width = 160;
+    screen2dBuffer.height = 160;
+    const screen2dBufCtx = screen2dBuffer.getContext('2d');
+    const screen2dImgData = screen2dBufCtx.createImageData(160, 160);
+
+    // Offscreen-Buffer für schnelle Pixelberechnung des Wellenfeldes
+    const fieldCanvas = document.createElement('canvas');
+    const fieldCtx = fieldCanvas.getContext('2d', { alpha: false });
+    let fieldImgData = null;
+
+    // Globale Canvas-Abmessungen und Interaktionsstatus
+    let width = 800;
+    let height = 600;
+    let fieldW = 400;
+    let fieldH = 300;
+    let draggingTarget = null;
+    let toastTimer = null;
+
+    /**
+     * Passt die Canvas-Größe und den Offscreen-Wellenfeld-Buffer an die aktuelle Fenstergröße an.
+     */
+    function resizeCanvas() {
+      const rect = simStage.getBoundingClientRect();
+      width = Math.max(300, Math.floor(rect.width));
+      height = Math.max(240, Math.floor(rect.height));
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Wellenfeld-Auflösung für flüssige Echtzeit-Performance (ca. 440px Breite)
+      const scale = Math.min(1, 440 / width);
+      fieldW = Math.max(220, Math.floor(width * scale));
+      fieldH = Math.max(160, Math.floor(height * scale));
+      fieldCanvas.width = fieldW;
+      fieldCanvas.height = fieldH;
+      fieldImgData = fieldCtx.createImageData(fieldW, fieldH);
+    }
+
+    /**
+     * Konvertiert eine Lichtwellenlänge in Nanometern (380..750 nm) in sichtbare RGB-Werte [0..255].
+     */
+    function wavelengthToRGB(wl) {
+      let r = 0, g = 0, b = 0;
+      if (wl >= 380 && wl < 440) {
+        r = -(wl - 440) / (440 - 380);
+        g = 0.0;
+        b = 1.0;
+      } else if (wl >= 440 && wl < 490) {
+        r = 0.0;
+        g = (wl - 440) / (490 - 440);
+        b = 1.0;
+      } else if (wl >= 490 && wl < 510) {
+        r = 0.0;
+        g = 1.0;
+        b = -(wl - 510) / (510 - 490);
+      } else if (wl >= 510 && wl < 580) {
+        r = (wl - 510) / (580 - 510);
+        g = 1.0;
+        b = 0.0;
+      } else if (wl >= 580 && wl < 645) {
+        r = 1.0;
+        g = -(wl - 645) / (645 - 580);
+        b = 0.0;
+      } else if (wl >= 645 && wl <= 750) {
+        r = 1.0;
+        g = 0.0;
+        b = 0.0;
+      }
+
+      // Intensitätsabfall an den Rändern des sichtbaren Spektrums
+      let factor = 1.0;
+      if (wl >= 380 && wl < 420) {
+        factor = 0.35 + 0.65 * (wl - 380) / (420 - 380);
+      } else if (wl > 680 && wl <= 750) {
+        factor = 0.35 + 0.65 * (750 - wl) / (750 - 680);
+      }
+
+      const gamma = 0.85;
+      return [
+        Math.round(255 * Math.pow(r * factor, gamma)),
+        Math.round(255 * Math.pow(g * factor, gamma)),
+        Math.round(255 * Math.pow(b * factor, gamma))
+      ];
+    }
+
+    function rgbToCss(rgb, alpha = 1) {
+      return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('show');
+      }, 2400);
+    }
+
+    /**
+     * Liefert die normierten Y-Positionen [0..1] der aktiven Punktlöcher
+     * (1 Loch bei 'single', 2 symmetrische Löcher um holeY bei 'double', [] bei 'none').
+     */
+    function getHolePositionsY() {
+      if (state.apertureMode === 'none') return [];
+      if (state.apertureMode === 'double') {
+        const halfSep = state.holeSeparation * 0.5;
+        return [
+          Math.max(0.08, Math.min(0.92, state.holeY - halfSep)),
+          Math.max(0.08, Math.min(0.92, state.holeY + halfSep))
+        ];
+      }
+      return [state.holeY];
+    }
+
+    /**
+     * Berechnet das 2D-Wellenfeld vor und hinter der Punktloch-Blende nach dem
+     * Huygens-Fresnel-Prinzip (Superposition aus Huygens-Elementarquellen in 1 oder 2 Öffnungen
+     * bzw. freie sphärische Ausbreitung ohne Blende).
+     */
+    function renderWaveField() {
+      if (!fieldImgData) resizeCanvas();
+
+      const data = fieldImgData.data;
+      const wallX = state.wallX * fieldW;
+      const halfHole = Math.max(1.5, (state.holeDiameter * (fieldH / height)) * 0.5);
+      const holeNormYs = getHolePositionsY();
+      const hasBarrier = state.apertureMode !== 'none';
+
+      const s1x = state.s1.x * fieldW;
+      const s1y = state.s1.y * fieldH;
+      const s2x = state.s2.x * fieldW;
+      const s2y = state.s2.y * fieldH;
+
+      // Wellenlängen & Kreisfrequenzen in Simulations-Einheiten skalieren
+      const pxPerNm = 0.036 * (fieldW / 460);
+      const lambda1 = state.s1.wavelength * pxPerNm;
+      const lambda2 = state.s2.wavelength * pxPerNm;
+      const k1 = (2 * Math.PI) / lambda1;
+      const k2 = (2 * Math.PI) / lambda2;
+
+      // Unterschiedliche Frequenzen f = c / lambda -> höhere Frequenz für kürzere Wellenlänge
+      const omega1 = 9.5 * (550 / state.s1.wavelength);
+      const omega2 = 9.5 * (550 / state.s2.wavelength);
+
+      const rgb1 = wavelengthToRGB(state.s1.wavelength);
+      const rgb2 = wavelengthToRGB(state.s2.wavelength);
+
+      const amp1 = state.s1.enabled ? state.s1.amplitude : 0;
+      const amp2 = state.s2.enabled ? state.s2.amplitude : 0;
+
+      // Diskrete Huygens-Elementarquellen entlang aller aktiven Lochöffnungen vorberechnen
+      const perHoleCount = Math.min(13, Math.max(3, Math.round(halfHole * 1.3) | 1));
+      const huygensPoints = [];
+      for (let hIdx = 0; hIdx < holeNormYs.length; hIdx++) {
+        const centerHoleY = holeNormYs[hIdx] * fieldH;
+        for (let i = 0; i < perHoleCount; i++) {
+          const frac = perHoleCount === 1 ? 0 : (i / (perHoleCount - 1)) * 2 - 1;
+          const hy = centerHoleY + frac * (halfHole * 0.85);
+          const distFromS1 = Math.hypot(wallX - s1x, hy - s1y);
+          const distFromS2 = Math.hypot(wallX - s2x, hy - s2y);
+          huygensPoints.push({
+            y: hy,
+            d1: distFromS1,
+            d2: distFromS2,
+            att1: 1 / Math.sqrt(1 + distFromS1 * 0.035),
+            att2: 1 / Math.sqrt(1 + distFromS2 * 0.035)
+          });
+        }
+      }
+      const normHuygens = huygensPoints.length > 0 ? 1 / Math.sqrt(perHoleCount) : 1;
+
+      let idx = 0;
+      for (let py = 0; py < fieldH; py++) {
+        const isSplitBottom = state.viewMode === 'split' && py > fieldH * 0.5;
+        const isSplitTop = state.viewMode === 'split' && py <= fieldH * 0.5;
+
+        for (let px = 0; px < fieldW; px++) {
+          let e1 = 0;
+          let e2 = 0;
+          let i1 = 0;
+          let i2 = 0;
+
+          if (!hasBarrier || px <= wallX) {
+            // Linker Halbraum oder Modus "Ohne Blende": Direkte Kugelwellen von Q1 und Q2
+            if (amp1 > 0 && !isSplitBottom) {
+              const r1 = Math.hypot(px - s1x, py - s1y);
+              const a1 = (amp1 * 1.15) / Math.sqrt(1 + r1 * 0.036);
+              e1 = a1 * Math.cos(k1 * r1 - omega1 * simTime);
+              i1 = a1 * a1;
+            }
+            if (amp2 > 0 && !isSplitTop) {
+              const r2 = Math.hypot(px - s2x, py - s2y);
+              const a2 = (amp2 * 1.15) / Math.sqrt(1 + r2 * 0.036);
+              e2 = a2 * Math.cos(k2 * r2 - omega2 * simTime);
+              i2 = a2 * a2;
+            }
+          } else {
+            // Rechter Halbraum hinter der Blende: Huygens-Fresnel-Beugung durch 1 oder 2 Punktlöcher
+            const dx = px - wallX;
+            let sumCos1 = 0, sumSin1 = 0;
+            let sumCos2 = 0, sumSin2 = 0;
+
+            for (let h = 0; h < huygensPoints.length; h++) {
+              const hp = huygensPoints[h];
+              const dy = py - hp.y;
+              const rOut = Math.hypot(dx, dy);
+              // Obliquity-Faktor (Kosinus-Richtcharakteristik nach Huygens-Fresnel)
+              const obliquity = 0.5 * (1 + dx / (rOut + 1e-4));
+              const spread = obliquity / Math.sqrt(1 + rOut * 0.032);
+
+              if (amp1 > 0 && !isSplitBottom) {
+                const phase1 = k1 * (hp.d1 + rOut) - omega1 * simTime;
+                const w1 = hp.att1 * spread;
+                sumCos1 += w1 * Math.cos(phase1);
+                sumSin1 += w1 * Math.sin(phase1);
+              }
+              if (amp2 > 0 && !isSplitTop) {
+                const phase2 = k2 * (hp.d2 + rOut) - omega2 * simTime;
+                const w2 = hp.att2 * spread;
+                sumCos2 += w2 * Math.cos(phase2);
+                sumSin2 += w2 * Math.sin(phase2);
+              }
+            }
+
+            const holeNormFactor = holeNormYs.length === 2 ? 0.78 : 1.0;
+            if (amp1 > 0 && !isSplitBottom) {
+              const scale1 = amp1 * normHuygens * holeNormFactor * 1.65;
+              e1 = scale1 * sumCos1;
+              i1 = scale1 * scale1 * (sumCos1 * sumCos1 + sumSin1 * sumSin1);
+            }
+            if (amp2 > 0 && !isSplitTop) {
+              const scale2 = amp2 * normHuygens * holeNormFactor * 1.65;
+              e2 = scale2 * sumCos2;
+              i2 = scale2 * scale2 * (sumCos2 * sumCos2 + sumSin2 * sumSin2);
+            }
+          }
+
+          let rOutCol = 4;
+          let gOutCol = 10;
+          let bOutCol = 20;
+
+          if (state.viewMode === 'intensity') {
+            // Zeitgemittelte Intensität I ~ E^2
+            const v1 = Math.min(1.3, i1 * 1.15);
+            const v2 = Math.min(1.3, i2 * 1.15);
+            rOutCol += rgb1[0] * v1 + rgb2[0] * v2;
+            gOutCol += rgb1[1] * v1 + rgb2[1] * v2;
+            bOutCol += rgb1[2] * v1 + rgb2[2] * v2;
+          } else {
+            // Echtzeit-Wellenfeld (positive Wellenberge leuchten in Spektralfarbe,
+            // Wellentäler zeigen dunkle Phasen-Kontraste)
+            const w1 = Math.max(-1.2, Math.min(1.4, e1));
+            const w2 = Math.max(-1.2, Math.min(1.4, e2));
+            const p1 = w1 > 0 ? w1 : w1 * 0.18;
+            const p2 = w2 > 0 ? w2 : w2 * 0.18;
+
+            rOutCol += Math.max(0, rgb1[0] * p1) + Math.max(0, rgb2[0] * p2);
+            gOutCol += Math.max(0, rgb1[1] * p1) + Math.max(0, rgb2[1] * p2);
+            bOutCol += Math.max(0, rgb1[2] * p1) + Math.max(0, rgb2[2] * p2);
+          }
+
+          data[idx++] = Math.max(0, Math.min(255, rOutCol));
+          data[idx++] = Math.max(0, Math.min(255, gOutCol));
+          data[idx++] = Math.max(0, Math.min(255, bOutCol));
+          data[idx++] = 255;
+        }
+      }
+
+      fieldCtx.putImageData(fieldImgData, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(fieldCanvas, 0, 0, width, height);
+    }
+
+    /**
+     * Berechnet und zeichnet den Detektorschirm rechts sowie die
+     * Echtzeit-Intensitätsverteilung (Kurven für Quelle 1, Quelle 2 und Gesamtintensität)
+     * für Einzelpunktloch, Doppelpunktloch (cos²-Interferenzstreifen) oder ohne Blende.
+     */
+    function renderDetectorScreen() {
+      const sx = state.screenX * width;
+      const wallPx = state.wallX * width;
+      const holeNormYs = getHolePositionsY();
+      const dxScreen = Math.max(25, sx - wallPx);
+
+      // Vertikale Detektorlinie
+      ctx.save();
+      ctx.strokeStyle = 'rgba(226, 241, 255, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, 20);
+      ctx.lineTo(sx, height - 24);
+      ctx.stroke();
+
+      if (state.showGraph) {
+        const samples = 160;
+        const maxGraphW = Math.min(95, (width - sx) * 0.72);
+        const rgb1 = wavelengthToRGB(state.s1.wavelength);
+        const rgb2 = wavelengthToRGB(state.s2.wavelength);
+
+        const d_eff = Math.max(4, state.holeDiameter);
+        const spread1 = (state.s1.wavelength / 420) * (dxScreen / d_eff) * 16;
+        const spread2 = (state.s2.wavelength / 420) * (dxScreen / d_eff) * 16;
+
+        const pts1 = [];
+        const pts2 = [];
+        const ptsSum = [];
+
+        for (let i = 0; i <= samples; i++) {
+          const y = 24 + (i / samples) * (height - 52);
+          let val1 = 0;
+          let val2 = 0;
+
+          if (state.apertureMode === 'none') {
+            // Ohne Blende: Glatte Kugelwellen-Bestrahlungsstärke I ~ 1 / r^2 auf dem Schirm
+            if (state.s1.enabled && state.s1.amplitude > 0) {
+              const dx1 = sx - state.s1.x * width;
+              const dy1 = y - state.s1.y * height;
+              const r1Norm = Math.hypot(dx1, dy1) / Math.max(60, dx1);
+              val1 = Math.pow(state.s1.amplitude, 2) / (r1Norm * r1Norm * r1Norm);
+            }
+            if (state.s2.enabled && state.s2.amplitude > 0) {
+              const dx2 = sx - state.s2.x * width;
+              const dy2 = y - state.s2.y * height;
+              const r2Norm = Math.hypot(dx2, dy2) / Math.max(60, dx2);
+              val2 = Math.pow(state.s2.amplitude, 2) / (r2Norm * r2Norm * r2Norm);
+            }
+          } else if (state.apertureMode === 'single') {
+            // Ein Punktloch: Einzelspalt-/Loch-Beugungsprofil sinc^2
+            const holePy = holeNormYs[0] * height;
+            if (state.s1.enabled && state.s1.amplitude > 0) {
+              const dx1 = Math.max(15, wallPx - state.s1.x * width);
+              const projY1 = holePy + ((holePy - state.s1.y * height) / dx1) * dxScreen;
+              const u1 = ((y - projY1) / Math.max(10, spread1)) * Math.PI;
+              const sinc1 = Math.abs(u1) < 1e-3 ? 1 : Math.sin(u1) / u1;
+              val1 = Math.pow(state.s1.amplitude, 2) * sinc1 * sinc1;
+            }
+            if (state.s2.enabled && state.s2.amplitude > 0) {
+              const dx2 = Math.max(15, wallPx - state.s2.x * width);
+              const projY2 = holePy + ((holePy - state.s2.y * height) / dx2) * dxScreen;
+              const u2 = ((y - projY2) / Math.max(10, spread2)) * Math.PI;
+              const sinc2 = Math.abs(u2) < 1e-3 ? 1 : Math.sin(u2) / u2;
+              val2 = Math.pow(state.s2.amplitude, 2) * sinc2 * sinc2;
+            }
+          } else {
+            // Zwei Punktlöcher: Beugungseinhüllende * cos^2-Doppelloch-Interferenz!
+            const h1y = holeNormYs[0] * height;
+            const h2y = holeNormYs[1] * height;
+            const centerHolePy = 0.5 * (h1y + h2y);
+
+            if (state.s1.enabled && state.s1.amplitude > 0) {
+              const dx1 = Math.max(15, wallPx - state.s1.x * width);
+              const projY1 = centerHolePy + ((centerHolePy - state.s1.y * height) / dx1) * dxScreen;
+              const u1 = ((y - projY1) / Math.max(10, spread1)) * Math.PI;
+              const env1 = Math.abs(u1) < 1e-3 ? 1 : Math.sin(u1) / u1;
+              // Gangunterschied über beide Löcher
+              const path1A = Math.hypot(wallPx - state.s1.x * width, h1y - state.s1.y * height) + Math.hypot(dxScreen, y - h1y);
+              const path1B = Math.hypot(wallPx - state.s1.x * width, h2y - state.s1.y * height) + Math.hypot(dxScreen, y - h2y);
+              const k1Graph = (2 * Math.PI) / (state.s1.wavelength * 0.036);
+              const interf1 = Math.cos(0.5 * k1Graph * (path1B - path1A));
+              val1 = Math.pow(state.s1.amplitude, 2) * (env1 * env1) * (interf1 * interf1);
+            }
+
+            if (state.s2.enabled && state.s2.amplitude > 0) {
+              const dx2 = Math.max(15, wallPx - state.s2.x * width);
+              const projY2 = centerHolePy + ((centerHolePy - state.s2.y * height) / dx2) * dxScreen;
+              const u2 = ((y - projY2) / Math.max(10, spread2)) * Math.PI;
+              const env2 = Math.abs(u2) < 1e-3 ? 1 : Math.sin(u2) / u2;
+              const path2A = Math.hypot(wallPx - state.s2.x * width, h1y - state.s2.y * height) + Math.hypot(dxScreen, y - h1y);
+              const path2B = Math.hypot(wallPx - state.s2.x * width, h2y - state.s2.y * height) + Math.hypot(dxScreen, y - h2y);
+              const k2Graph = (2 * Math.PI) / (state.s2.wavelength * 0.036);
+              const interf2 = Math.cos(0.5 * k2Graph * (path2B - path2A));
+              val2 = Math.pow(state.s2.amplitude, 2) * (env2 * env2) * (interf2 * interf2);
+            }
+          }
+
+          pts1.push({ x: sx + Math.min(maxGraphW, val1 * maxGraphW * 0.55), y });
+          pts2.push({ x: sx + Math.min(maxGraphW, val2 * maxGraphW * 0.55), y });
+          ptsSum.push({ x: sx + Math.min(maxGraphW * 1.15, (val1 + val2) * maxGraphW * 0.48), y });
+        }
+
+        // Gesamtintensität als gefüllte Fläche
+        ctx.beginPath();
+        ctx.moveTo(sx, ptsSum[0].y);
+        ptsSum.forEach((p) => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(sx, ptsSum[ptsSum.length - 1].y);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(226, 241, 255, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Kurve Quelle 1
+        if (state.s1.enabled) {
+          ctx.beginPath();
+          pts1.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.strokeStyle = rgbToCss(rgb1, 0.95);
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Kurve Quelle 2
+        if (state.s2.enabled) {
+          ctx.beginPath();
+          pts2.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.strokeStyle = rgbToCss(rgb2, 0.95);
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Beschriftung Detektorschirm
+      ctx.save();
+      ctx.fillStyle = 'rgba(226, 241, 255, 0.85)';
+      ctx.font = '600 11px sans-serif';
+      ctx.fillText('Detektorschirm', sx - 38, height - 12);
+      ctx.restore();
+    }
+
+    /**
+     * Bessel-Funktion erster Art J1(x) (hochgenaue Polynom-Approximation nach Abramowitz & Stegun)
+     * zur exakten Berechnung der Airy-Beugungsscheibchen und konzentrischen Beugungsringe
+     * an einer kreisförmigen Punktloch-Blende: I(x) = [ 2 * J1(x) / x ]^2
+     */
+    function besselJ1(x) {
+      const ax = Math.abs(x);
+      if (ax < 8.0) {
+        const y = x * x;
+        const ans1 = x * (72362614232.0 + y * (-7895059235.0 + y * (242396853.1 +
+          y * (-2972611.439 + y * (15704.48260 + y * (-30.16036606))))));
+        const ans2 = 144725228442.0 + y * (2300535178.0 + y * (18583304.74 +
+          y * (99447.43394 + y * (376.9991397 + y * 1.0))));
+        return ans1 / ans2;
+      } else {
+        const z = 8.0 / ax;
+        const y = z * z;
+        const xx = ax - 2.356194491;
+        const ans1 = 1.0 + y * (0.183105e-2 + y * (-0.3516396496e-4 +
+          y * (0.2457520174e-5 + y * (-0.240337019e-6))));
+        const ans2 = 0.04687499995 + y * (-0.2002690873e-3 +
+          y * (0.8449199096e-5 + y * (-0.88228987e-6 + y * 0.105787412e-6)));
+        const ans = Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * ans1 - z * Math.sin(xx) * ans2);
+        return x < 0.0 ? -ans : ans;
+      }
+    }
+
+    /**
+     * Berechnet und zeichnet das reale 2D-Projektions- und Beugungsbild auf dem
+     * Detektorschirm (Mattscheiben-Ansicht mit Airy-Beugungsringen, Young-Interferenzstreifen
+     * bei 2 Punktlöchern oder gleichmäßiger Beleuchtung ohne Blende).
+     */
+    function render2DScreenImage() {
+      if (!state.showScreen2D) return;
+
+      const size = 160;
+      const half = size * 0.5;
+      const data = screen2dImgData.data;
+
+      // Geometrische Projektionszentren auf dem Detektorschirm (in normierten Schirmkoordinaten -1..+1)
+      const wallPx = state.wallX * width;
+      const holeNormYs = getHolePositionsY();
+      const refHolePy = (holeNormYs.length > 0 ? state.holeY : 0.5) * height;
+      const sx = state.screenX * width;
+      const dxScreen = Math.max(25, sx - wallPx);
+
+      const dx1 = Math.max(15, wallPx - state.s1.x * width);
+      const dy1 = refHolePy - state.s1.y * height;
+      const projY1 = refHolePy + (dy1 / dx1) * dxScreen;
+
+      const dx2 = Math.max(15, wallPx - state.s2.x * width);
+      const dy2 = refHolePy - state.s2.y * height;
+      const projY2 = refHolePy + (dy2 / dx2) * dxScreen;
+
+      // Normierte vertikale Positionen im 2D-Schirmfenster (-1 .. +1)
+      const normY1 = state.apertureMode === 'none'
+        ? ((state.s1.y - 0.5) * 1.4)
+        : ((projY1 - height * 0.5) / (height * 0.5)) * 1.15;
+      const normY2 = state.apertureMode === 'none'
+        ? ((state.s2.y - 0.5) * 1.4)
+        : ((projY2 - height * 0.5) / (height * 0.5)) * 1.15;
+      const normX1 = (state.s1.x - 0.16) * 0.65;
+      const normX2 = (state.s2.x - 0.16) * 0.65;
+
+      // Physikalische Skalierung:
+      // Beugungsradius (Airy-Scheibchen): r_airy ~ 1.22 * lambda * L / d
+      const L_factor = dxScreen / (width * 0.38);
+      const d_mm = Math.max(0.25, state.holeDiameter / 15);
+
+      const airyScale1 = (0.34 * d_mm) / ((state.s1.wavelength / 550) * L_factor);
+      const airyScale2 = (0.34 * d_mm) / ((state.s2.wavelength / 550) * L_factor);
+
+      const rAiry1Px = 3.8317 / airyScale1;
+      const rAiry2Px = 3.8317 / airyScale2;
+
+      // Streifenabstand für Doppelloch-Interferenz (Young: delta_y ~ lambda * L / a)
+      const sepFactor = Math.max(0.04, state.holeSeparation);
+      const fringeFreq1 = (sepFactor * 3.1) / ((state.s1.wavelength / 550) * L_factor);
+      const fringeFreq2 = (sepFactor * 3.1) / ((state.s2.wavelength / 550) * L_factor);
+
+      // Geometrische Lochkamera-Projektionsgröße (wird bei sehr großem Loch dominant!)
+      const geomRadiusPx = state.screenDisplayMode === 'camera-obscura'
+        ? Math.max(1.5, (state.holeDiameter * 0.22) * (1 + L_factor * 0.6))
+        : Math.max(0, (state.holeDiameter - 26) * 0.16);
+
+      const rgb1 = wavelengthToRGB(state.s1.wavelength);
+      const rgb2 = wavelengthToRGB(state.s2.wavelength);
+
+      const amp1 = state.s1.enabled ? state.s1.amplitude : 0;
+      const amp2 = state.s2.enabled ? state.s2.amplitude : 0;
+      const gain = state.screenGain;
+
+      const beatFreq = Math.abs((1 / state.s1.wavelength) - (1 / state.s2.wavelength)) * 18000;
+      const beatPhase = simTime * Math.max(1.5, Math.min(18, beatFreq));
+
+      const c1x = half + normX1 * half;
+      const c1y = half + normY1 * half;
+      const c2x = half + normX2 * half;
+      const c2y = half + normY2 * half;
+
+      let pIdx = 0;
+      for (let py = 0; py < size; py++) {
+        for (let px = 0; px < size; px++) {
+          let i1 = 0;
+          let i2 = 0;
+
+          if (state.apertureMode === 'none') {
+            // Ohne Blende: Großflächige, weiche Ausleuchtung durch beide direkten Kugelwellen
+            if (amp1 > 0) {
+              const r1 = Math.hypot(px - c1x, py - c1y);
+              i1 = Math.pow(amp1, 2) * (0.42 + 0.58 / (1 + Math.pow(r1 / (size * 0.55), 2)));
+            }
+            if (amp2 > 0) {
+              const r2 = Math.hypot(px - c2x, py - c2y);
+              i2 = Math.pow(amp2, 2) * (0.42 + 0.58 / (1 + Math.pow(r2 / (size * 0.55), 2)));
+            }
+          } else {
+            // Ein Punktloch oder Zwei Punktlöcher (Airy-Beugung + ggf. Doppelloch-Interferenzstreifen)
+            if (amp1 > 0) {
+              const r1 = Math.hypot(px - c1x, py - c1y);
+              const rEff1 = geomRadiusPx > 0 ? Math.max(0, r1 - geomRadiusPx * 0.55) : r1;
+              const u1 = rEff1 * airyScale1;
+              const airy1 = u1 < 1e-3 ? 1.0 : Math.pow((2 * besselJ1(u1)) / u1, 2);
+              const geomDisk1 = geomRadiusPx > 0 ? 1 / (1 + Math.pow(r1 / (geomRadiusPx + 2), 4)) : 1;
+              let base1 = geomRadiusPx > 4 ? (0.45 * airy1 + 0.55 * geomDisk1) : airy1;
+              if (state.apertureMode === 'double') {
+                // Doppelloch-Modulation cos^2(pi * a * y / (lambda * L))
+                const cos1 = Math.cos((py - c1y) * fringeFreq1);
+                base1 *= (cos1 * cos1);
+              }
+              i1 = Math.pow(amp1, 2) * base1;
+            }
+
+            if (amp2 > 0) {
+              const r2 = Math.hypot(px - c2x, py - c2y);
+              const rEff2 = geomRadiusPx > 0 ? Math.max(0, r2 - geomRadiusPx * 0.55) : r2;
+              const u2 = rEff2 * airyScale2;
+              const airy2 = u2 < 1e-3 ? 1.0 : Math.pow((2 * besselJ1(u2)) / u2, 2);
+              const geomDisk2 = geomRadiusPx > 0 ? 1 / (1 + Math.pow(r2 / (geomRadiusPx + 2), 4)) : 1;
+              let base2 = geomRadiusPx > 4 ? (0.45 * airy2 + 0.55 * geomDisk2) : airy2;
+              if (state.apertureMode === 'double') {
+                const cos2 = Math.cos((py - c2y) * fringeFreq2);
+                base2 *= (cos2 * cos2);
+              }
+              i2 = Math.pow(amp2, 2) * base2;
+            }
+          }
+
+          // Tonemapping / Belichtungsverstärkung
+          const v1 = 1 - Math.exp(-i1 * gain * 1.45);
+          const v2 = 1 - Math.exp(-i2 * gain * 1.45);
+
+          // Subtile Echtzeit-Interferenz-Schwebung in der Überlappungszone beider Lichtflecke
+          const overlap = Math.sqrt(v1 * v2);
+          const rDiff = Math.hypot(px - c1x, py - c1y) - Math.hypot(px - c2x, py - c2y);
+          const shimmer = overlap > 0.02 ? (0.14 * overlap * Math.cos(rDiff * 0.45 - beatPhase)) : 0;
+
+          // Additive RGB-Farbmischung auf der Mattscheibe
+          let rCol = 6 + rgb1[0] * v1 + rgb2[0] * v2 + shimmer * 140;
+          let gCol = 10 + rgb1[1] * v1 + rgb2[1] * v2 + shimmer * 140;
+          let bCol = 18 + rgb1[2] * v1 + rgb2[2] * v2 + shimmer * 140;
+
+          const coreGlow = Math.max(0, (v1 + v2 - 1.15) * 95);
+          rCol += coreGlow;
+          gCol += coreGlow;
+          bCol += coreGlow;
+
+          data[pIdx++] = Math.max(0, Math.min(255, rCol));
+          data[pIdx++] = Math.max(0, Math.min(255, gCol));
+          data[pIdx++] = Math.max(0, Math.min(255, bCol));
+          data[pIdx++] = 255;
+        }
+      }
+
+      screen2dBufCtx.putImageData(screen2dImgData, 0, 0);
+
+      // Auf sichtbares Canvas skalieren
+      const outW = screen2dCanvas.width;
+      const outH = screen2dCanvas.height;
+      const scaleOut = outW / size;
+
+      screen2dCtx.clearRect(0, 0, outW, outH);
+      screen2dCtx.imageSmoothingEnabled = true;
+      screen2dCtx.drawImage(screen2dBuffer, 0, 0, outW, outH);
+
+      // Feines Fadenkreuz / Millimeterraster auf der Mattscheibe
+      screen2dCtx.strokeStyle = 'rgba(226, 241, 255, 0.14)';
+      screen2dCtx.lineWidth = 1;
+      screen2dCtx.beginPath();
+      screen2dCtx.moveTo(outW * 0.5, 0);
+      screen2dCtx.lineTo(outW * 0.5, outH);
+      screen2dCtx.moveTo(0, outH * 0.5);
+      screen2dCtx.lineTo(outW, outH * 0.5);
+      screen2dCtx.stroke();
+
+      // Optional: Theoretischen Radius des 1. Airy-Minimums einzeichnen (nur mit Blende)
+      if (state.screenDisplayMode === 'overlay-rings' && state.apertureMode !== 'none') {
+        screen2dCtx.setLineDash([4, 3]);
+        screen2dCtx.lineWidth = 1.4;
+        if (amp1 > 0) {
+          screen2dCtx.beginPath();
+          screen2dCtx.arc(c1x * scaleOut, c1y * scaleOut, rAiry1Px * scaleOut, 0, Math.PI * 2);
+          screen2dCtx.strokeStyle = rgbToCss(rgb1, 0.9);
+          screen2dCtx.stroke();
+        }
+        if (amp2 > 0) {
+          screen2dCtx.beginPath();
+          screen2dCtx.arc(c2x * scaleOut, c2y * scaleOut, rAiry2Px * scaleOut, 0, Math.PI * 2);
+          screen2dCtx.strokeStyle = rgbToCss(rgb2, 0.9);
+          screen2dCtx.stroke();
+        }
+        screen2dCtx.setLineDash([]);
+      }
+
+      // Beschriftung der Spot-Zentren im 2D-Schirmbild
+      screen2dCtx.font = '600 10px sans-serif';
+      if (amp1 > 0) {
+        screen2dCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        screen2dCtx.fillText(`Q1 (${state.s1.wavelength}nm)`, Math.min(outW - 62, Math.max(6, c1x * scaleOut + 8)), Math.min(outH - 8, Math.max(14, c1y * scaleOut - 6)));
+      }
+      if (amp2 > 0) {
+        screen2dCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        screen2dCtx.fillText(`Q2 (${state.s2.wavelength}nm)`, Math.min(outW - 62, Math.max(6, c2x * scaleOut + 8)), Math.min(outH - 8, Math.max(14, c2y * scaleOut + 14)));
+      }
+
+      // Physikalische Winkel-/Radiusangabe unten im Fenster aktualisieren
+      if (state.apertureMode === 'none') {
+        document.getElementById('airy-info-1').textContent = 'Ohne Blende';
+        document.getElementById('airy-info-2').textContent = 'Freie Wellen';
+      } else {
+        const r1mm = (1.22 * (state.s1.wavelength * 1e-6) * (dxScreen * 0.5) / (d_mm * 1e-3)).toFixed(2);
+        const r2mm = (1.22 * (state.s2.wavelength * 1e-6) * (dxScreen * 0.5) / (d_mm * 1e-3)).toFixed(2);
+        document.getElementById('airy-info-1').textContent = state.s1.enabled ? `r₁(1.Min): ${r1mm} mm` : 'Q1: aus';
+        document.getElementById('airy-info-2').textContent = state.s2.enabled ? `r₂(1.Min): ${r2mm} mm` : 'Q2: aus';
+      }
+    }
+
+    /**
+     * Zeichnet Blende (Wand mit 1 oder 2 Punktlöchern), geometrische Hilfslinien
+     * und die interaktiven Lichtquellen Q1 und Q2 auf das Haupt-Canvas.
+     */
+    function renderApparatusOverlays() {
+      const wallPx = state.wallX * width;
+      const holeNormYs = getHolePositionsY();
+      const halfHolePx = Math.max(3, state.holeDiameter * 0.5);
+      const sx = state.screenX * width;
+      const dxScreen = Math.max(25, sx - wallPx);
+
+      const s1Px = state.s1.x * width;
+      const s1Py = state.s1.y * height;
+      const s2Px = state.s2.x * width;
+      const s2Py = state.s2.y * height;
+
+      const rgb1 = wavelengthToRGB(state.s1.wavelength);
+      const rgb2 = wavelengthToRGB(state.s2.wavelength);
+
+      ctx.save();
+
+      // Trennlinie bei geteilter Ansicht
+      if (state.viewMode === 'split') {
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, height * 0.5);
+        ctx.lineTo(width, height * 0.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Geometrische Strahlenachsen durch die aktiven Punktlöcher zum Detektorschirm
+      if (state.showRays && holeNormYs.length > 0) {
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.3;
+
+        holeNormYs.forEach((hNormY) => {
+          const hPy = hNormY * height;
+          if (state.s1.enabled) {
+            const dx1 = Math.max(15, wallPx - s1Px);
+            const projY1 = hPy + ((hPy - s1Py) / dx1) * dxScreen;
+            ctx.strokeStyle = rgbToCss(rgb1, 0.48);
+            ctx.beginPath();
+            ctx.moveTo(s1Px, s1Py);
+            ctx.lineTo(wallPx, hPy);
+            ctx.lineTo(sx, projY1);
+            ctx.stroke();
+          }
+
+          if (state.s2.enabled) {
+            const dx2 = Math.max(15, wallPx - s2Px);
+            const projY2 = hPy + ((hPy - s2Py) / dx2) * dxScreen;
+            ctx.strokeStyle = rgbToCss(rgb2, 0.48);
+            ctx.beginPath();
+            ctx.moveTo(s2Px, s2Py);
+            ctx.lineTo(wallPx, hPy);
+            ctx.lineTo(sx, projY2);
+            ctx.stroke();
+          }
+        });
+        ctx.setLineDash([]);
+      }
+
+      // Undurchsichtige Blendenwand mit 1 oder 2 Punktloch-Öffnungen (nur wenn Blende aktiv)
+      if (state.apertureMode !== 'none' && holeNormYs.length > 0) {
+        const wallThick = 8;
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
+        ctx.lineWidth = 1.5;
+
+        // Wandsegmente zwischen [0, Loch1_oben], [Loch1_unten, Loch2_oben], ..., [LochN_unten, height]
+        let cursorY = 0;
+        holeNormYs.forEach((hNormY) => {
+          const hPy = hNormY * height;
+          const gapTop = Math.max(cursorY, hPy - halfHolePx);
+          const segH = Math.max(0, gapTop - cursorY);
+          if (segH > 0) {
+            ctx.fillRect(wallPx - wallThick * 0.5, cursorY, wallThick, segH);
+            ctx.strokeRect(wallPx - wallThick * 0.5, cursorY, wallThick, segH);
+          }
+          cursorY = Math.min(height, hPy + halfHolePx);
+        });
+        if (cursorY < height) {
+          ctx.fillRect(wallPx - wallThick * 0.5, cursorY, wallThick, height - cursorY);
+          ctx.strokeRect(wallPx - wallThick * 0.5, cursorY, wallThick, height - cursorY);
+        }
+
+        // Markierungen an den Punktlöchern (Griffpunkte zum Ziehen)
+        holeNormYs.forEach((hNormY, idx) => {
+          const hPy = hNormY * height;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(wallPx, hPy, Math.max(8, halfHolePx + 3), 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(226, 241, 255, 0.85)';
+          ctx.font = '600 11px sans-serif';
+          const lbl = holeNormYs.length === 1 ? 'Punktloch' : `Loch ${idx + 1}`;
+          const lblY = idx === 0 ? Math.max(18, hPy - halfHolePx - 10) : Math.min(height - 8, hPy + halfHolePx + 18);
+          ctx.fillText(lbl, wallPx - 24, lblY);
+        });
+      }
+
+      // Hilfsfunktion zum Zeichnen einer Lichtquelle
+      function drawSourceHandle(x, y, rgb, label, enabled) {
+        ctx.save();
+        if (enabled) {
+          const grad = ctx.createRadialGradient(x, y, 2, x, y, 24);
+          grad.addColorStop(0, rgbToCss(rgb, 0.95));
+          grad.addColorStop(0.5, rgbToCss(rgb, 0.35));
+          grad.addColorStop(1, rgbToCss(rgb, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, 24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(x, y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = enabled ? rgbToCss(rgb, 1) : '#475569';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 11px sans-serif';
+        ctx.fillText(label, x - 26, y - 14);
+        ctx.restore();
+      }
+
+      drawSourceHandle(s1Px, s1Py, rgb1, `Q1 (${state.s1.wavelength}nm)`, state.s1.enabled);
+      drawSourceHandle(s2Px, s2Py, rgb2, `Q2 (${state.s2.wavelength}nm)`, state.s2.enabled);
+
+      ctx.restore();
+    }
+
+    function animate(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (state.running) {
+        simTime += dt * state.speed;
+      }
+
+      renderWaveField();
+      renderDetectorScreen();
+      render2DScreenImage();
+      renderApparatusOverlays();
+
+      requestAnimationFrame(animate);
+    }
+
+    /**
+     * ============================================================================
+     * Synchronisation zwischen UI-Steuerelementen und Simulationszustand
+     * ============================================================================
+     */
+    function syncUIFromState() {
+      const cSpeed = 299792.458; // nm * THz
+
+      // Quelle 1 UI
+      const rgb1 = wavelengthToRGB(state.s1.wavelength);
+      const css1 = rgbToCss(rgb1, 1);
+      const freq1 = Math.round(cSpeed / state.s1.wavelength);
+      document.getElementById('s1-enabled').checked = state.s1.enabled;
+      document.getElementById('s1-wl').value = state.s1.wavelength;
+      document.getElementById('s1-wl-val').textContent = `${state.s1.wavelength} nm (${freq1} THz)`;
+      document.getElementById('s1-amp').value = Math.round(state.s1.amplitude * 100);
+      document.getElementById('s1-amp-val').textContent = `${Math.round(state.s1.amplitude * 100)} %`;
+      document.getElementById('s1-x').value = (state.s1.x * 100).toFixed(1);
+      document.getElementById('s1-x-val').textContent = `${Math.round(state.s1.x * 100)} %`;
+      document.getElementById('s1-y').value = (state.s1.y * 100).toFixed(1);
+      document.getElementById('s1-y-val').textContent = `${Math.round(state.s1.y * 100)} %`;
+      const dot1 = document.getElementById('dot-s1');
+      dot1.style.backgroundColor = css1;
+      dot1.style.color = css1;
+
+      // Quelle 2 UI
+      const rgb2 = wavelengthToRGB(state.s2.wavelength);
+      const css2 = rgbToCss(rgb2, 1);
+      const freq2 = Math.round(cSpeed / state.s2.wavelength);
+      document.getElementById('s2-enabled').checked = state.s2.enabled;
+      document.getElementById('s2-wl').value = state.s2.wavelength;
+      document.getElementById('s2-wl-val').textContent = `${state.s2.wavelength} nm (${freq2} THz)`;
+      document.getElementById('s2-amp').value = Math.round(state.s2.amplitude * 100);
+      document.getElementById('s2-amp-val').textContent = `${Math.round(state.s2.amplitude * 100)} %`;
+      document.getElementById('s2-x').value = (state.s2.x * 100).toFixed(1);
+      document.getElementById('s2-x-val').textContent = `${Math.round(state.s2.x * 100)} %`;
+      document.getElementById('s2-y').value = (state.s2.y * 100).toFixed(1);
+      document.getElementById('s2-y-val').textContent = `${Math.round(state.s2.y * 100)} %`;
+      const dot2 = document.getElementById('dot-s2');
+      dot2.style.backgroundColor = css2;
+      dot2.style.color = css2;
+
+      // Punktloch & Blende UI
+      document.getElementById('aperture-mode').value = state.apertureMode;
+      const hasAperture = state.apertureMode !== 'none';
+      const isDouble = state.apertureMode === 'double';
+      document.getElementById('row-hole-d').style.display = hasAperture ? 'flex' : 'none';
+      document.getElementById('row-wall-pos').style.display = hasAperture ? 'grid' : 'none';
+      document.getElementById('row-hole-sep').style.display = isDouble ? 'flex' : 'none';
+
+      const dMicron = (state.holeDiameter / 15).toFixed(1);
+      const holeLabel = state.holeDiameter <= 18 ? 'Punktloch' : state.holeDiameter <= 45 ? 'Mittel' : 'Breit';
+      document.getElementById('hole-d').value = state.holeDiameter;
+      document.getElementById('hole-d-val').textContent = `${dMicron} µm (${holeLabel})`;
+      document.getElementById('hole-sep').value = (state.holeSeparation * 100).toFixed(1);
+      document.getElementById('hole-sep-val').textContent = `${Math.round(state.holeSeparation * 100)} %`;
+      document.getElementById('wall-x').value = (state.wallX * 100).toFixed(1);
+      document.getElementById('wall-x-val').textContent = `${Math.round(state.wallX * 100)} %`;
+      document.getElementById('hole-y').value = (state.holeY * 100).toFixed(1);
+      document.getElementById('hole-y-val').textContent = `${Math.round(state.holeY * 100)} %`;
+
+      // Darstellung & Schirm
+      document.getElementById('view-mode').value = state.viewMode;
+      document.getElementById('screen-display-mode').value = state.screenDisplayMode;
+      document.getElementById('sim-speed').value = state.speed;
+      document.getElementById('speed-val').textContent = `${state.speed.toFixed(1)}×`;
+      document.getElementById('screen-x').value = (state.screenX * 100).toFixed(1);
+      document.getElementById('screen-x-val').textContent = `${Math.round(state.screenX * 100)} %`;
+      document.getElementById('show-screen2d').checked = state.showScreen2D;
+      document.getElementById('show-graph').checked = state.showGraph;
+      document.getElementById('show-rays').checked = state.showRays;
+
+      // 2D-Schirmbild-Fenster Status
+      document.getElementById('screen-gain').value = state.screenGain;
+      document.getElementById('screen-gain-val').textContent = `${state.screenGain.toFixed(1)}×`;
+      screenProjCard.classList.toggle('hidden', !state.showScreen2D);
+      screenProjCard.classList.toggle('enlarged', !!state.screen2DEnlarged);
+      document.getElementById('btn-screen2d-size').textContent = state.screen2DEnlarged ? '⤡ Klein' : '⤢ Groß';
+
+      // Play/Pause & Theme
+      document.getElementById('btn-play-pause').textContent = state.running ? '⏸ Pause' : '▶ Start';
+      document.getElementById('theme-select').value = state.theme;
+      document.body.setAttribute('data-theme', state.theme);
+    }
+
+    /**
+     * Event-Listener für alle Regler, Buttons und Presets registrieren
+     */
+    function bindUIEvents() {
+      // Quelle 1 Regler
+      document.getElementById('s1-enabled').addEventListener('change', (e) => {
+        state.s1.enabled = e.target.checked;
+      });
+      document.getElementById('s1-wl').addEventListener('input', (e) => {
+        state.s1.wavelength = Number(e.target.value);
+        syncUIFromState();
+      });
+      document.getElementById('s1-amp').addEventListener('input', (e) => {
+        state.s1.amplitude = Number(e.target.value) / 100;
+        syncUIFromState();
+      });
+      document.getElementById('s1-x').addEventListener('input', (e) => {
+        state.s1.x = Math.min(state.wallX - 0.04, Number(e.target.value) / 100);
+        syncUIFromState();
+      });
+      document.getElementById('s1-y').addEventListener('input', (e) => {
+        state.s1.y = Number(e.target.value) / 100;
+        syncUIFromState();
+      });
+
+      // Quelle 2 Regler
+      document.getElementById('s2-enabled').addEventListener('change', (e) => {
+        state.s2.enabled = e.target.checked;
+      });
+      document.getElementById('s2-wl').addEventListener('input', (e) => {
+        state.s2.wavelength = Number(e.target.value);
+        syncUIFromState();
+      });
+      document.getElementById('s2-amp').addEventListener('input', (e) => {
+        state.s2.amplitude = Number(e.target.value) / 100;
+        syncUIFromState();
+      });
+      document.getElementById('s2-x').addEventListener('input', (e) => {
+        state.s2.x = Math.min(state.wallX - 0.04, Number(e.target.value) / 100);
+        syncUIFromState();
+      });
+      document.getElementById('s2-y').addEventListener('input', (e) => {
+        state.s2.y = Number(e.target.value) / 100;
+        syncUIFromState();
+      });
+
+      // Punktloch & Blende Regler
+      document.getElementById('aperture-mode').addEventListener('change', (e) => {
+        state.apertureMode = e.target.value;
+        syncUIFromState();
+      });
+      document.getElementById('hole-d').addEventListener('input', (e) => {
+        state.holeDiameter = Number(e.target.value);
+        syncUIFromState();
+      });
+      document.getElementById('hole-sep').addEventListener('input', (e) => {
+        state.holeSeparation = Number(e.target.value) / 100;
+        syncUIFromState();
+      });
+      document.getElementById('wall-x').addEventListener('input', (e) => {
+        state.wallX = Number(e.target.value) / 100;
+        if (state.apertureMode !== 'none') {
+          state.s1.x = Math.min(state.s1.x, state.wallX - 0.04);
+          state.s2.x = Math.min(state.s2.x, state.wallX - 0.04);
+        }
+        state.screenX = Math.max(state.screenX, state.wallX + 0.16);
+        syncUIFromState();
+      });
+      document.getElementById('hole-y').addEventListener('input', (e) => {
+        state.holeY = Number(e.target.value) / 100;
+        syncUIFromState();
+      });
+
+      // Darstellung & Schirm
+      document.getElementById('view-mode').addEventListener('change', (e) => {
+        state.viewMode = e.target.value;
+      });
+      document.getElementById('screen-display-mode').addEventListener('change', (e) => {
+        state.screenDisplayMode = e.target.value;
+      });
+      document.getElementById('sim-speed').addEventListener('input', (e) => {
+        state.speed = Number(e.target.value);
+        syncUIFromState();
+      });
+      document.getElementById('screen-x').addEventListener('input', (e) => {
+        state.screenX = Math.max(state.wallX + 0.16, Number(e.target.value) / 100);
+        syncUIFromState();
+      });
+      document.getElementById('show-screen2d').addEventListener('change', (e) => {
+        state.showScreen2D = e.target.checked;
+        syncUIFromState();
+      });
+      document.getElementById('show-graph').addEventListener('change', (e) => {
+        state.showGraph = e.target.checked;
+      });
+      document.getElementById('show-rays').addEventListener('change', (e) => {
+        state.showRays = e.target.checked;
+      });
+
+      // 2D-Schirmbild-Steuerung (Belichtung, Vergrößern, Ein-/Ausblenden)
+      document.getElementById('screen-gain').addEventListener('input', (e) => {
+        state.screenGain = Number(e.target.value);
+        syncUIFromState();
+      });
+      document.getElementById('btn-toggle-screen2d').addEventListener('click', () => {
+        state.showScreen2D = !state.showScreen2D;
+        syncUIFromState();
+      });
+      document.getElementById('btn-screen2d-close').addEventListener('click', () => {
+        state.showScreen2D = false;
+        syncUIFromState();
+      });
+      document.getElementById('btn-screen2d-size').addEventListener('click', () => {
+        state.screen2DEnlarged = !state.screen2DEnlarged;
+        syncUIFromState();
+      });
+
+      // Werkzeugleiste oben
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        state.running = !state.running;
+        syncUIFromState();
+      });
+
+      document.getElementById('btn-reset-quick').addEventListener('click', () => {
+        const currentTheme = state.theme;
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        state.theme = currentTheme;
+        simTime = 0;
+        syncUIFromState();
+        showToast('Auf Standardwerte zurückgesetzt');
+      });
+
+      document.getElementById('theme-select').addEventListener('change', (e) => {
+        state.theme = e.target.value;
+        document.body.setAttribute('data-theme', state.theme);
+      });
+
+      // Vollbild-Button
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {
+            showToast('Vollbild wird vom Browser blockiert');
+          });
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // Sidebar ein-/ausklappen
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+        setTimeout(resizeCanvas, 310);
+      });
+      document.getElementById('btn-close-sidebar').addEventListener('click', () => {
+        sidebar.classList.add('collapsed');
+        setTimeout(resizeCanvas, 310);
+      });
+
+      // Presets
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.getAttribute('data-preset');
+          if (p === 'redBlue') {
+            state.apertureMode = 'single';
+            state.s1 = { enabled: true, wavelength: 650, amplitude: 1.0, x: 0.16, y: 0.34 };
+            state.s2 = { enabled: true, wavelength: 470, amplitude: 1.0, x: 0.16, y: 0.66 };
+            state.holeDiameter = 12;
+            state.wallX = 0.48;
+            state.holeY = 0.50;
+            state.viewMode = 'wave';
+            showToast('Preset: Rot (650 nm) & Blau (470 nm) durch Punktloch');
+          } else if (p === 'beating') {
+            state.apertureMode = 'single';
+            state.s1 = { enabled: true, wavelength: 580, amplitude: 1.0, x: 0.18, y: 0.42 };
+            state.s2 = { enabled: true, wavelength: 545, amplitude: 1.0, x: 0.18, y: 0.58 };
+            state.holeDiameter = 14;
+            state.wallX = 0.48;
+            state.holeY = 0.50;
+            state.viewMode = 'wave';
+            showToast('Preset: Optische Schwebung (580 nm & 545 nm)');
+          } else if (p === 'oblique') {
+            state.apertureMode = 'single';
+            state.s1 = { enabled: true, wavelength: 635, amplitude: 1.05, x: 0.15, y: 0.16 };
+            state.s2 = { enabled: true, wavelength: 455, amplitude: 1.05, x: 0.15, y: 0.84 };
+            state.holeDiameter = 18;
+            state.wallX = 0.48;
+            state.holeY = 0.50;
+            state.viewMode = 'wave';
+            showToast('Preset: Schräger Einfallswinkel auf das Punktloch');
+          } else if (p === 'wideHole') {
+            state.apertureMode = 'single';
+            state.s1 = { enabled: true, wavelength: 640, amplitude: 1.0, x: 0.16, y: 0.30 };
+            state.s2 = { enabled: true, wavelength: 480, amplitude: 1.0, x: 0.16, y: 0.70 };
+            state.holeDiameter = 76;
+            state.wallX = 0.48;
+            state.holeY = 0.50;
+            state.viewMode = 'wave';
+            showToast('Preset: Breite Öffnung (geringere Beugung, Strahlenbündelung)');
+          }
+          syncUIFromState();
+        });
+      });
+
+      // JSON Export & Import
+      document.getElementById('btn-export').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'punktloch_wellen_simulation.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Konfiguration als JSON gespeichert');
+      });
+
+      const fileInput = document.getElementById('file-import');
+      document.getElementById('btn-import').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const loaded = JSON.parse(ev.target.result);
+            if (loaded && loaded.s1 && loaded.s2) {
+              state = Object.assign({}, DEFAULT_STATE, loaded);
+              syncUIFromState();
+              showToast('Konfiguration erfolgreich geladen');
+            } else {
+              showToast('Ungültige JSON-Datei');
+            }
+          } catch (err) {
+            showToast('Fehler beim Lesen der JSON-Datei');
+          }
+        };
+        reader.readAsText(file);
+        fileInput.value = '';
+      });
+    }
+
+    /**
+     * ============================================================================
+     * Maus- & Touch-Interaktion (Verschieben der Lichtquellen & des Punktlochs)
+     * ============================================================================
+     */
+    function getPointerCoords(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function handlePointerDown(evt) {
+      const pt = getPointerCoords(evt);
+      const s1Px = state.s1.x * width;
+      const s1Py = state.s1.y * height;
+      const s2Px = state.s2.x * width;
+      const s2Py = state.s2.y * height;
+      const wallPx = state.wallX * width;
+      const holeNormYs = getHolePositionsY();
+
+      const hitRadius = 26;
+      if (Math.hypot(pt.x - s1Px, pt.y - s1Py) <= hitRadius) {
+        draggingTarget = 's1';
+      } else if (Math.hypot(pt.x - s2Px, pt.y - s2Py) <= hitRadius) {
+        draggingTarget = 's2';
+      } else if (holeNormYs.length > 0) {
+        for (let i = 0; i < holeNormYs.length; i++) {
+          const hPy = holeNormYs[i] * height;
+          if (Math.hypot(pt.x - wallPx, pt.y - hPy) <= Math.max(hitRadius, state.holeDiameter * 0.6)) {
+            draggingTarget = holeNormYs.length === 2 ? `hole_${i}` : 'hole';
+            break;
+          }
+        }
+      }
+    }
+
+    function handlePointerMove(evt) {
+      const pt = getPointerCoords(evt);
+
+      if (!draggingTarget) {
+        // Cursor-Feedback beim Überfahren
+        const s1Px = state.s1.x * width, s1Py = state.s1.y * height;
+        const s2Px = state.s2.x * width, s2Py = state.s2.y * height;
+        const wallPx = state.wallX * width;
+        const holeNormYs = getHolePositionsY();
+        const nearHole = holeNormYs.some((hNormY) => Math.hypot(pt.x - wallPx, pt.y - hNormY * height) <= 24);
+        const near =
+          Math.hypot(pt.x - s1Px, pt.y - s1Py) <= 24 ||
+          Math.hypot(pt.x - s2Px, pt.y - s2Py) <= 24 ||
+          nearHole;
+        canvas.style.cursor = near ? 'grab' : 'default';
+        return;
+      }
+
+      evt.preventDefault();
+      canvas.style.cursor = 'grabbing';
+
+      const normX = Math.max(0.03, Math.min(0.95, pt.x / width));
+      const normY = Math.max(0.06, Math.min(0.94, pt.y / height));
+      const maxSourceX = state.apertureMode === 'none' ? state.screenX - 0.05 : state.wallX - 0.04;
+
+      if (draggingTarget === 's1') {
+        state.s1.x = Math.min(maxSourceX, normX);
+        state.s1.y = normY;
+      } else if (draggingTarget === 's2') {
+        state.s2.x = Math.min(maxSourceX, normX);
+        state.s2.y = normY;
+      } else if (draggingTarget === 'hole') {
+        state.holeY = Math.max(0.12, Math.min(0.88, normY));
+      } else if (draggingTarget === 'hole_0' || draggingTarget === 'hole_1') {
+        // Ziehen eines der beiden Löcher passt den Lochabstand symmetrisch um holeY an
+        const distFromCenter = Math.abs(normY - state.holeY);
+        state.holeSeparation = Math.max(0.04, Math.min(0.42, distFromCenter * 2));
+      }
+      syncUIFromState();
+    }
+
+    function handlePointerUp() {
+      draggingTarget = null;
+      canvas.style.cursor = 'default';
+    }
+
+    // Initialisierung beim Laden der Seite
+    window.addEventListener('resize', resizeCanvas);
+    canvas.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('mousemove', handlePointerMove);
+    window.addEventListener('mouseup', handlePointerUp);
+
+    canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+    window.addEventListener('touchmove', handlePointerMove, { passive: false });
+    window.addEventListener('touchend', handlePointerUp);
+
+    // Auf kleinen Bildschirmen Panel initial einklappen, damit die Simulation groß sichtbar ist
+    if (window.innerWidth < 768) {
+      sidebar.classList.add('collapsed');
+    }
+
+    resizeCanvas();
+    bindUIEvents();
+    syncUIFromState();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
