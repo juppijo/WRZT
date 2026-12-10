@@ -556,10 +556,10 @@
     <!-- KOPFZEILE -->
     <header class="top-bar">
       <div class="title-group">
-        <h1>WRZT 3D: Sphärische Wellenfronten, Bugwinkel α &amp; Trägheit</h1>
-        <p class="subtitle">Frei drehbare 3D-Ansicht (Maus &amp; Touch) &bull; Sphärische Wellenausbreitung von innen nach außen &bull; ⟨F_res⟩ = 0 vs. Δα ≠ 0</p>
-      </div>
-      <div class="toolbar-actions">
+      <h1>WRZT 3D: Wellenfeld-Gleichgewicht &amp; Trägheit</h1>
+      <p class="subtitle">Frei drehbare 3D-Ansicht (Maus &amp; Touch) &bull; Ruhe-Spannungsfeld (v=0), mitgeführtes Feld (Δα=0) &amp; Anpassungswellen (Δα≠0)</p>
+    </div>
+    <div class="toolbar-actions">
         <button type="button" class="btn btn-primary" id="btnPlayPause" aria-label="Animation starten oder pausieren">⏸ Pause</button>
         <button type="button" class="btn" id="btnFrameMode" title="Wechselt zwischen mitbewegter Quelle und festem Laborsystem">🎥 Mitbewegt</button>
         <button type="button" class="btn" id="btnTheme" title="UI-Farbschema umschalten">☀️ Hell-UI</button>
@@ -589,7 +589,7 @@
       <div class="stack">
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">1. Drehbares 3D-Wellenfeld: Kugelschalen (innen &rarr; außen), Bugkegel &alpha; &amp; 3D-Kraftvektoren</h2>
+            <h2 class="card-title">1. Drehbares 3D-Wellenfeld: Spannungs-/Phasenfeld, Bugkegel &alpha; &amp; Anpassungswellen</h2>
             <span id="renderEngineBadge" style="font-size: 0.76rem; color: var(--text-muted);">WebGL 3D aktiv</span>
           </div>
           <div class="canvas-wrapper" id="viewport3D">
@@ -608,10 +608,10 @@
             </div>
           </div>
           <div class="legend-bar">
-            <span class="legend-item"><span class="swatch" style="background: var(--color-front);"></span>Vorne (+X): gestauchte Wellen &amp; &langle;F_vorne&rangle;</span>
-            <span class="legend-item"><span class="swatch" style="background: var(--color-back);"></span>Hinten (&minus;X): gedehnte Wellen &amp; &langle;F_hinten&rangle;</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--color-front);"></span>Vorne (+X): gestauchtes Feld &amp; &langle;F_vorne&rangle;</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--color-back);"></span>Hinten (&minus;X): gedehntes Feld &amp; &langle;F_hinten&rangle;</span>
             <span class="legend-item"><span class="swatch" style="background: var(--color-side);"></span>Bugwinkel-Kegel &alpha; &amp; Quer-Ring (&prop; cos &alpha;)</span>
-            <span class="legend-item"><span class="swatch" style="background: var(--color-inertia);"></span>Trägheits-Nachführdruck &langle;F_res&rangle; (bei &Delta;&alpha; &ne; 0)</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--color-inertia);"></span>Anpassungswelle &amp; Trägheit &langle;F_res&rangle; (bei &Delta;&alpha; &ne; 0)</span>
           </div>
         </div>
 
@@ -675,10 +675,10 @@
           <!-- Beschleunigungs- und Brems-Impulse -->
           <div class="control-group">
             <div class="control-label-row">
-              <span>Trägheitstest: Winkeländerung &Delta;&alpha; &ne; 0 auslösen</span>
+              <span>Trägheitstest: Anpassungswelle (&Delta;&alpha; &ne; 0)</span>
             </div>
             <p style="margin: 0 0 8px 0; font-size: 0.80rem; color: var(--text-muted);">
-              Verändert <strong>v</strong> und den 3D-Bugkegel <strong>&alpha;</strong> impulsartig. Solange die neuen Kugelschalen nach außen laufen, erscheint der goldene 3D-Pfeil <strong>&langle;F_res&rangle;</strong> (Trägheits-Nachführdruck):
+              Löst eine nach außen laufende <strong>3D-Anpassungswelle</strong> aus, während das Feld den Bugkegel <strong>&alpha;</strong> neu einstellt. Bis zur Stabilisierung wirkt der goldene Trägheitspfeil <strong>&langle;F_res&rangle;</strong> entgegen <strong>&Delta;v</strong>:
             </p>
             <div class="button-row-2">
               <button type="button" class="btn btn-accel" id="btnAccel">⚡ +&Delta;v (Beschleunigen)</button>
@@ -694,7 +694,7 @@
             <div class="toggle-row">
               <label class="check-pill">
                 <input type="checkbox" id="chkSpheres" checked>
-                <span>3D-Kugelschalen &amp; Ringe</span>
+                <span>3D-Spannungs- &amp; Anpassungsschalen</span>
               </label>
               <label class="check-pill">
                 <input type="checkbox" id="chkCone" checked>
@@ -717,22 +717,22 @@
     <!-- WRZT-3D-ERKLÄRUNGSBOXEN -->
     <section class="explanation-grid" id="explanationSection">
       <article class="info-box front-back">
-        <h3>1. Sphärische 3D-Ausbreitung von innen nach außen (&Delta;&alpha; = 0)</h3>
+        <h3>1. Ruhe (v = 0) &amp; gleichförmige Bewegung (&Delta;&alpha; = 0)</h3>
         <p>
-          Im dreidimensionalen Raumzeit-Wellennetzwerk sendet die Struktur an ihrem jeweiligen Ort (<span class="formula-tag">r = 0</span>) kugelförmige Wellenfronten mit Lichtgeschwindigkeit <span class="formula-tag">c</span> nach außen. Weil die Quelle mit <span class="formula-tag">v</span> in <span class="formula-tag">+X</span>-Richtung läuft, stauchen sich die Kugelschalen vorne (<span class="formula-tag">&lambda;_vorne = &lambda;₀(1 &minus; v/c)</span>) und dehnen sich hinten (<span class="formula-tag">&lambda;_hinten = &lambda;₀(1 + v/c)</span>).
+          Bei <strong>Ruhe (<span class="formula-tag">v = 0</span>, <span class="formula-tag">&alpha; = 0</span>)</strong> bildet die Masse ein konzentrisches, stationär atmendes Raumspannungsfeld ohne ständigen Energieverlust durch Abstrahlung (<span class="formula-tag">cos(&alpha;) = 1</span>, <span class="formula-tag">&gamma; = 1</span>, <span class="formula-tag">&langle;F_res&rangle; = 0</span>).
         </p>
         <p>
-          Bei <strong>konstanter Geschwindigkeit</strong> (<span class="formula-tag">&Delta;&alpha; = 0</span>) ist das 3D-Feld eingeschwungen: <span class="formula-tag">&langle;F_vorne&rangle;</span> (rot) und <span class="formula-tag">&langle;F_hinten&rangle;</span> (cyan) heben sich exakt auf (<span class="formula-tag">&langle;F_res&rangle; = 0</span>).
+          Bei <strong>gleichförmiger Bewegung (<span class="formula-tag">&Delta;&alpha; = 0</span>)</strong> ist das Wellen-/Spannungsfeld mitgeführt: vorne (+X) gestaucht, hinten (&minus;X) gedehnt. Im homogenen, richtungssymmetrischen Medium heben sich <span class="formula-tag">&langle;F_vorne&rangle;</span> und <span class="formula-tag">&langle;F_hinten&rangle;</span> im Mittel auf (<span class="formula-tag">&langle;F_res&rangle; = 0</span>).
         </p>
       </article>
 
       <article class="info-box mean-force">
-        <h3>2. Bugkegel &alpha;, Transversalskalierung cos(&alpha;) &amp; Trägheit</h3>
+        <h3>2. Beschleunigung (&Delta;&alpha; &ne; 0): 3D-Anpassungswelle &amp; Trägheit</h3>
         <p>
-          Der violette 3D-Kegel zeigt den Bugwinkel <span class="formula-tag">sin(&alpha;) = v/c</span> und die transversale Skalierung <span class="formula-tag">cos(&alpha;) = 1/&gamma;</span> in der <span class="formula-tag">YZ</span>-Ebene senkrecht zur Flugrichtung.
+          Der violette 3D-Kegel zeigt <span class="formula-tag">sin(&alpha;) = v/c</span> und der Querring <span class="formula-tag">cos(&alpha;) = 1/&gamma;</span>.
         </p>
         <p>
-          Erst bei einer <strong>Geschwindigkeitsänderung (<span class="formula-tag">&Delta;&alpha; &ne; 0</span>)</strong> passt sich das äußere 3D-Wellenfeld mit endlicher Geschwindigkeit <span class="formula-tag">c</span> an. Während dieser Übergangszeit entsteht der goldene <strong>Trägheits-Nachführdruck <span class="formula-tag">&langle;F_res&rangle;</span></strong> entgegen <span class="formula-tag">&Delta;v</span>.
+          Nur bei einer <strong>Geschwindigkeitsänderung (<span class="formula-tag">&Delta;&alpha; &ne; 0</span>)</strong> läuft eine <strong>3D-Anpassungswelle</strong> mit Geschwindigkeit <span class="formula-tag">c</span> radial nach außen, während das Feld den neuen Winkel <span class="formula-tag">&alpha;</span> einstellt. Solange <span class="formula-tag">&Delta;&alpha; &ne; 0</span> ist, zeigt der goldene Vektor <span class="formula-tag">&langle;F_res&rangle;</span> den Trägheitswiderstand entgegen <span class="formula-tag">&Delta;v</span>.
         </p>
       </article>
     </section>
@@ -747,26 +747,24 @@
       /* =======================================================================
          1. PHYSIKALISCHE KONSTANTEN & SIMULATIONSZUSTAND
          ======================================================================= */
-      const C_SPEED = 4.2;      // Ausbreitungsgeschwindigkeit c in 3D-Welteinheiten/s
-      const MAX_WAVE_AGE = 4.4; // Lebensdauer einer Kugelschale in Sekunden
+      const C_SPEED = 4.2;          // Ausbreitungsgeschwindigkeit c der Anpassungswellen in 3D/s
+      const MAX_ADJUST_AGE = 3.8;   // Lebensdauer einer auslaufenden Anpassungswelle in s
 
       const state = {
         running: true,
-        followCamera: true,          // true = Mitbewegt (Quelle zentriert), false = Laborsystem (Medium fest)
+        followCamera: true,           // true = Mitbewegt (Masse zentriert), false = Laborsystem
         lightTheme: false,
-        betaTarget: 0.50,            // Soll-Geschwindigkeit v/c
-        betaCurrent: 0.50,           // Momentane Geschwindigkeit v/c
-        alphaField: Math.asin(0.50), // Im Wellenfeld eingeschwungener Bugwinkel α
-        freqHz: 2.2,                 // Emissionsfrequenz f0 in Hz
+        betaTarget: 0.50,             // Soll-Geschwindigkeit v/c
+        betaCurrent: 0.50,            // Momentane Geschwindigkeit v/c
+        alphaField: Math.asin(0.50),  // Eingeschwungener Bugwinkel α des mitgeführten Feldes
+        freqHz: 2.2,                  // Schwingungs-/Phasenfrequenz f0 in Hz
         time: 0,
-        emitAccumulator: 0,
-        sourceWorldX: 0,             // Weltposition X der Struktur im Raumzeit-Medium
-        waveFronts: [],              // { emitX, age, betaAtEmit }
-        scopeHistory: [],            // Zeitreihe für Oszilloskop
+        sourceWorldX: 0,              // Weltposition X der Masse im 3D-Medium
+        adjustmentWaves: [],          // Nur bei Δα ≠ 0: { emitX, age, sign }
+        scopeHistory: [],             // Zeitreihe für Oszilloskop
         maxHistory: 280,
-        // Eigene 3D-Orbit-Kameraparameter (Azimut, Polarwinkel, Zoom-Abstand)
-        camAzimuth: 0.56,            // ~32°
-        camPolar: 1.15,              // ~66° (entspricht 24° Elevation über der XZ-Ebene)
+        camAzimuth: 0.56,
+        camPolar: 1.15,
         camDistance: 21.5,
         camTargetAzimuth: 0.56,
         camTargetPolar: 1.15,
@@ -1058,11 +1056,11 @@
           mediumGroup.add(new THREE.Points(ptsGeo, ptsMat));
           scene.add(mediumGroup);
 
-          // 2) Gruppe für expandierende 3D-Wellenfronten (Kugelschalen + Äquatorialringe)
+          // 2) Gruppe für 3D-Spannungs-/Phasenfeld & auslaufende Anpassungswellen
           waveGroup = new THREE.Group();
           sharedSphereGeo = new THREE.SphereGeometry(1, 32, 22);
           sharedRingGeo = new THREE.RingGeometry(0.985, 1.015, 64);
-          sharedRingGeo.rotateX(Math.PI / 2); // Äquator in XZ-Ebene
+          sharedRingGeo.rotateX(Math.PI / 2);
           scene.add(waveGroup);
 
           // 3) Gruppe für den 3D-Bugwinkel-Kegel α & Transversalring cos(α)
@@ -1215,27 +1213,25 @@
       window.addEventListener("resize", resizeAll);
 
       /* =======================================================================
-         6. VORBELEGUNG EINGESCHWUNGENER 3D-KUGELSCHALEN BEIM START
+         6. PHYSIK-UPDATE: RUHE (v=0), MITGEFÜHRTES FELD (Δα=0) & ANPASSUNGSWELLE
          ======================================================================= */
-      function seedInitialWaveFronts() {
-        state.waveFronts = [];
-        const period = 1 / state.freqHz;
-        for (let age = period; age <= MAX_WAVE_AGE * 0.92; age += period) {
-          state.waveFronts.push({
-            emitX: state.sourceWorldX - state.betaCurrent * C_SPEED * age,
-            age: age,
-            betaAtEmit: state.betaCurrent
-          });
+      function spawnAdjustmentWave(emitX, sign) {
+        state.adjustmentWaves.push({
+          emitX: emitX,
+          age: 0,
+          sign: sign // +1 bei Beschleunigung, -1 bei Abbremsung
+        });
+        if (state.adjustmentWaves.length > 14) {
+          state.adjustmentWaves.shift();
         }
       }
 
-      /* =======================================================================
-         7. PHYSIK-UPDATE: WELLENEMISSION (r = 0 -> AUSSEN) & TRÄGHEIT (Δα ≠ 0)
-         ======================================================================= */
       function updatePhysics(dt) {
+        const prevBeta = state.betaCurrent;
+
         // 1) Geschwindigkeit v/c folgt Sollwert
         const betaDiff = state.betaTarget - state.betaCurrent;
-        state.betaCurrent += betaDiff * Math.min(1, dt * 7.5);
+        state.betaCurrent += betaDiff * Math.min(1, dt * 8.0);
         if (Math.abs(betaDiff) < 0.0002) {
           state.betaCurrent = state.betaTarget;
         }
@@ -1243,9 +1239,9 @@
         const beta = Math.max(0, Math.min(0.88, state.betaCurrent));
         const alphaTarget = Math.asin(beta);
 
-        // 2) Bugwinkel α im 3D-Feld relaxiert mit endlicher Wellengeschwindigkeit c
+        // 2) Bugwinkel α des Feldes passt sich mit endlicher Relaxationsrate an
         const alphaDiff = alphaTarget - state.alphaField;
-        state.alphaField += alphaDiff * Math.min(1, dt * 1.65);
+        state.alphaField += alphaDiff * Math.min(1, dt * 1.75);
         if (Math.abs(alphaDiff) < 0.0003) {
           state.alphaField = alphaTarget;
         }
@@ -1254,38 +1250,39 @@
         const cosAlpha = Math.cos(state.alphaField);
         const gamma = 1 / cosAlpha;
 
-        // Trägheits-Nachführdruck ⟨F_res⟩ bei Δα ≠ 0 (0 bei gleichförmiger Bewegung)
-        const inertiaForce = -deltaAlpha * gamma * 2.6;
-
-        // 3) Struktur bewegt sich mit v = beta * C_SPEED in +X-Richtung durch das Medium
+        // 3) Masse bewegt sich mit v = beta * C_SPEED in +X-Richtung durch das Medium
         state.time += dt;
         state.sourceWorldX += beta * C_SPEED * dt;
 
-        // 4) Neue sphärische Wellenfront an der aktuellen Strukturposition (r = 0) aussenden
-        const period = 1 / state.freqHz;
-        state.emitAccumulator += dt;
-        while (state.emitAccumulator >= period) {
-          state.emitAccumulator -= period;
-          state.waveFronts.push({
-            emitX: state.sourceWorldX, // Sendeort im 3D-Medium bleibt zurück
-            age: 0,
-            betaAtEmit: beta
-          });
-        }
-
-        // 5) Alle ausgesendeten Kugelschalen expandieren radial mit c nach außen (r = c * age)
-        for (let i = state.waveFronts.length - 1; i >= 0; i--) {
-          state.waveFronts[i].age += dt;
-          if (state.waveFronts[i].age > MAX_WAVE_AGE) {
-            state.waveFronts.splice(i, 1);
+        // 4) Bei aktiver Geschwindigkeitsänderung / Winkelanpassung (Δα ≠ 0)
+        //    auslaufende 3D-Anpassungswelle aussenden (kein endloses Abstrahlen bei Ruhe!)
+        const dBetaStep = beta - prevBeta;
+        if (Math.abs(dBetaStep) > 0.0012 || Math.abs(deltaAlpha) > 0.008) {
+          const sign = Math.abs(dBetaStep) > 0.0012 ? Math.sign(dBetaStep) : Math.sign(deltaAlpha);
+          const lastWave = state.adjustmentWaves[state.adjustmentWaves.length - 1];
+          if (!lastWave || lastWave.age > 0.24) {
+            spawnAdjustmentWave(state.sourceWorldX, sign);
           }
         }
 
-        // 6) Mikroskopische Phasen-Oszillation F(t) (Wellenberge & -täler)
+        // Auslaufende Anpassungswellen radial mit c nach außen expandieren lassen
+        for (let i = state.adjustmentWaves.length - 1; i >= 0; i--) {
+          state.adjustmentWaves[i].age += dt;
+          if (state.adjustmentWaves[i].age > MAX_ADJUST_AGE) {
+            state.adjustmentWaves.splice(i, 1);
+          }
+        }
+
+        // Trägheits-Nachführdruck ⟨F_res⟩ nur bei Δα ≠ 0 (0 bei Ruhe & gleichförmiger Bewegung)
+        const inertiaForce = -deltaAlpha * gamma * 2.6;
+
+        // 5) Mikroskopische Phasen-Oszillation F(t) (stehende/mitgeführte Wellenberge & -täler)
         const omega0 = 2 * Math.PI * state.freqHz * 1.45;
-        const phaseFront = Math.sin(state.time * omega0 / Math.max(0.22, 1 - beta * 0.72));
-        const phaseBack = Math.sin(state.time * omega0 / (1 + beta * 0.72) + 0.85);
-        const fMikroOsc = 0.28 * (phaseFront - phaseBack) * 0.5;
+        const dopplerFront = Math.max(0.24, 1 - beta * 0.72);
+        const dopplerBack = 1 + beta * 0.72;
+        const phaseFront = Math.sin(state.time * omega0 / dopplerFront);
+        const phaseBack = Math.sin(state.time * omega0 / dopplerBack + 0.85);
+        const fMikroOsc = (beta === 0 ? 0.16 : 0.28) * (phaseFront - phaseBack) * 0.5;
         const fTotalInstant = inertiaForce + fMikroOsc;
 
         state.scopeHistory.push({
@@ -1296,7 +1293,7 @@
           state.scopeHistory.shift();
         }
 
-        // 7) UI-Metriken & Statusanzeigen aktualisieren
+        // 6) UI-Metriken & Statusanzeigen aktualisieren
         const alphaDeg = (state.alphaField * 180) / Math.PI;
         valBeta.textContent = beta.toFixed(2);
         valAlpha.textContent = alphaDeg.toFixed(1) + "°";
@@ -1308,16 +1305,21 @@
           statusBadge.className = "status-badge transient";
           hudForceBanner.style.color = "#fbbf24";
           if (deltaAlpha > 0) {
-            statusText.textContent = "Beschleunigung (Δα > 0) → 3D-Wellenfeld läuft nach: Trägheitswiderstand ⟨F_res⟩ < 0";
-            hudForceBanner.textContent = "Δα > 0: Trägheits-Nachführdruck ⟨F_res⟩ ≠ 0";
+            statusText.textContent = "Beschleunigung (Δα > 0) → Anpassungswelle läuft nach außen: Trägheitswiderstand ⟨F_res⟩ < 0";
+            hudForceBanner.textContent = "Δα > 0: Anpassungswelle & Trägheit ⟨F_res⟩ ≠ 0";
           } else {
-            statusText.textContent = "Abbremsung (Δα < 0) → 3D-Wellenfeld entspannt sich: Trägheitsschub ⟨F_res⟩ > 0";
-            hudForceBanner.textContent = "Δα < 0: Wellenfeld schiebt nach ⟨F_res⟩ ≠ 0";
+            statusText.textContent = "Abbremsung (Δα < 0) → Anpassungswelle läuft nach außen: Trägheitsschub ⟨F_res⟩ > 0";
+            hudForceBanner.textContent = "Δα < 0: Anpassungswelle & Schub ⟨F_res⟩ ≠ 0";
           }
+        } else if (beta < 0.005) {
+          statusBadge.className = "status-badge equilibrium";
+          hudForceBanner.style.color = "#34d399";
+          statusText.textContent = "Ruhezustand (v = 0, α = 0) → Stationäres Spannungsfeld ohne Abstrahlung: ⟨F_res⟩ = 0";
+          hudForceBanner.textContent = "Ruhe (v = 0): symmetrisches Spannungsfeld, ⟨F_res⟩ = 0";
         } else {
           statusBadge.className = "status-badge equilibrium";
           hudForceBanner.style.color = "#34d399";
-          statusText.textContent = "Gleichförmige Bewegung (Δα = 0) → Eingeschwungenes 3D-Wellenfeld: ⟨F_res⟩ = 0";
+          statusText.textContent = "Gleichförmige Bewegung (Δα = 0) → Mitgeführtes Feld im Gleichgewicht: ⟨F_res⟩ = 0";
           hudForceBanner.textContent = "⟨F_vorne⟩ + ⟨F_hinten⟩ = 0  ⇒  ⟨F_res⟩ = 0";
         }
 
@@ -1334,9 +1336,8 @@
       }
 
       /* =======================================================================
-         8. 3D-RENDERING MIT THREE.JS (UND 3D-FALLBACK)
+         7. 3D-RENDERING MIT THREE.JS (UND 3D-FALLBACK)
          ======================================================================= */
-      // Pool für 3D-Kugelschalen-Meshes, damit keine Garbage-Collection-Ruckler entstehen
       const waveMeshPool = [];
 
       function getWaveMeshPair(index) {
@@ -1373,7 +1374,6 @@
       }
 
       function render3DScene(phys, dt) {
-        // Sanfte Kamera-Interpolation
         state.camAzimuth += (state.camTargetAzimuth - state.camAzimuth) * Math.min(1, dt * 10);
         state.camPolar += (state.camTargetPolar - state.camPolar) * Math.min(1, dt * 10);
         state.camDistance += (state.camTargetDistance - state.camDistance) * Math.min(1, dt * 10);
@@ -1387,14 +1387,10 @@
           return;
         }
 
-        // Bezugssystem:
-        // Mitbewegt -> Quelle bleibt bei X = 0, Medium & Sendeorte wandern nach -X
-        // Laborsystem -> Medium ist fest, Quelle wandert periodisch durch den Raum
         const labWrappedX = (((state.sourceWorldX + 12) % 24) + 24) % 24 - 12;
         const sourceDisplayX = state.followCamera ? 0 : labWrappedX;
         const worldOffset = sourceDisplayX - state.sourceWorldX;
 
-        // Kamera-Position auf Kugelkoordinaten um sourceDisplayX
         const sinP = Math.sin(state.camPolar);
         const cosP = Math.cos(state.camPolar);
         const camX = sourceDisplayX + state.camDistance * sinP * Math.sin(state.camAzimuth);
@@ -1412,39 +1408,71 @@
           mediumGroup.position.x = shiftedX;
         }
 
-        // 2) Sphärische 3D-Wellenfronten von INNEN NACH AUSSEN
+        // 2) Schalen-Darstellung:
+        //    - Bei Ruhe (v ≈ 0): konzentrisch atmendes Spannungsfeld um die Masse (kein Wegfliegen)
+        //    - Bei gleichförmiger Bewegung (v > 0, Δα = 0): mitgeführte asymmetrische Schalen
+        //    - Bei Anpassungswellen (Δα ≠ 0): zusätzliche radial nach außen laufende Anpassungsschalen
         waveGroup.visible = chkSpheres.checked;
-        const activeCount = state.waveFronts.length;
+        const standingCount = 4;
+        const adjCount = state.adjustmentWaves.length;
+        const totalShells = chkSpheres.checked ? (standingCount + adjCount) : 0;
+
         for (let i = 0; i < waveMeshPool.length; i++) {
-          waveMeshPool[i].visible = i < activeCount;
+          waveMeshPool[i].visible = i < totalShells;
         }
 
         if (chkSpheres.checked) {
-          for (let i = 0; i < activeCount; i++) {
-            const wf = state.waveFronts[i];
-            const radius = Math.max(0.05, wf.age * C_SPEED);
-            const centerX = wf.emitX + worldOffset;
-            const fade = Math.max(0, 1 - wf.age / MAX_WAVE_AGE);
+          const breathe = 1 + 0.06 * Math.sin(state.time * 2 * Math.PI * state.freqHz * 0.6);
 
-            const pair = getWaveMeshPair(i);
+          // A) Mitgeführtes / konzentrisches Spannungs- & Phasenfeld (bleibt an der Masse gekoppelt)
+          for (let k = 0; k < standingCount; k++) {
+            const pair = getWaveMeshPair(k);
+            const tFrac = (k + 1) / standingCount;
+            const baseRadius = (1.6 + k * 1.45) * breathe;
+
+            // Bei v > 0 leicht nach hinten (-X) versetzte Phasenflächen, ohne nach außen davonzulaufen
+            const phaseShiftX = -phys.beta * (0.35 + k * 0.28);
+            pair.position.set(sourceDisplayX + phaseShiftX, 0, 0);
+
+            // Vorne (+X) leichter gestaucht (1 - 0.35*beta), hinten (-X) gedehnt (1 + 0.35*beta)
+            const scaleX = baseRadius * (1 - 0.22 * phys.beta);
+            const scaleYZ = baseRadius * (0.75 + 0.25 * phys.cosAlpha);
+            pair.scale.set(scaleX, scaleYZ, scaleYZ);
+
+            const hue = 0.58 - phys.beta * 0.16 * tFrac;
+            pair.userData.sphereMat.color.setHSL(hue, 0.80, 0.56);
+            pair.userData.sphereMat.emissive.setHSL(hue, 0.80, 0.30);
+            pair.userData.sphereMat.opacity = 0.11 * (1.15 - tFrac * 0.55);
+
+            pair.userData.ringMat.color.setHSL(hue, 0.88, 0.66);
+            pair.userData.ringMat.opacity = 0.38 * (1.15 - tFrac * 0.55);
+          }
+
+          // B) Auslaufende Anpassungswellen nur bei Δα ≠ 0 (expandieren radial mit c nach außen)
+          for (let j = 0; j < adjCount; j++) {
+            const aw = state.adjustmentWaves[j];
+            const pair = getWaveMeshPair(standingCount + j);
+            const radius = Math.max(0.2, aw.age * C_SPEED);
+            const fade = Math.max(0, 1 - aw.age / MAX_ADJUST_AGE);
+            const centerX = aw.emitX + worldOffset;
+
             pair.position.set(centerX, 0, 0);
             pair.scale.set(radius, radius, radius);
 
-            // Farbton verschiebt sich mit Geschwindigkeit (vorne gestaucht/wärmer, außen kühler)
-            const hue = 0.56 - wf.betaAtEmit * 0.22 * (1 - fade * 0.5);
-            pair.userData.sphereMat.color.setHSL(hue, 0.85, 0.58);
-            pair.userData.sphereMat.emissive.setHSL(hue, 0.85, 0.35);
-            pair.userData.sphereMat.opacity = 0.16 * fade * fade;
+            // Gold/Amber für Anpassungswelle bei Δα ≠ 0
+            pair.userData.sphereMat.color.setHex(0xfbbf24);
+            pair.userData.sphereMat.emissive.setHex(0xd97706);
+            pair.userData.sphereMat.opacity = 0.18 * fade * fade;
 
-            pair.userData.ringMat.color.setHSL(hue, 0.9, 0.68);
-            pair.userData.ringMat.opacity = 0.55 * fade;
+            pair.userData.ringMat.color.setHex(0xfcd34d);
+            pair.userData.ringMat.opacity = 0.72 * fade;
           }
         }
 
-        // 3) 3D-Wellenknoten im Zentrum (Lorentz-Kontraktion entlang X ∝ cos α)
+        // 3) 3D-Massen-/Wellenknoten im Zentrum (Lorentz-Kontraktion entlang X ∝ cos α)
         sourceGroup.position.set(sourceDisplayX, 0, 0);
         coreMesh.scale.set(Math.max(0.45, phys.cosAlpha), 1, 1);
-        const pulse = 1 + 0.08 * Math.sin(state.time * 2 * Math.PI * state.freqHz);
+        const pulse = 1 + 0.07 * Math.sin(state.time * 2 * Math.PI * state.freqHz);
         haloMesh.scale.set(pulse * Math.max(0.55, phys.cosAlpha), pulse, pulse);
 
         // 4) 3D-Bugwinkel-Kegel α & transversale Skalierung cos(α)
@@ -1454,7 +1482,7 @@
           transRingMesh.scale.set(1, phys.cosAlpha, phys.cosAlpha);
 
           const coneLength = 5.4;
-          const coneRadius = Math.max(0.05, Math.tan(phys.alpha) * coneLength * 0.72);
+          const coneRadius = Math.max(0.04, Math.tan(phys.alpha) * coneLength * 0.72);
           coneMesh.scale.set(coneLength, coneRadius, coneRadius);
           coneWireMesh.scale.set(coneLength, coneRadius, coneRadius);
         }
@@ -1464,20 +1492,14 @@
         if (chkForces.checked) {
           forceGroup.position.set(sourceDisplayX, 0, 0);
 
-          const baseMag = 2.5;
+          const baseMag = phys.beta > 0.01 ? 2.4 : 1.1;
           const frontMag = baseMag + Math.max(0, -phys.inertiaForce) * 1.4;
           const backMag = baseMag + Math.max(0, phys.inertiaForce) * 1.4;
 
-          // ⟨F_vorne⟩ (rot/rosa): zeigt von vorne (+X) auf die Struktur (-X)
           update3DArrow(arrowFront, 1.0 + frontMag, 0, 0, -frontMag);
-
-          // ⟨F_hinten⟩ (cyan): zeigt von hinten (-X) auf die Struktur (+X)
           update3DArrow(arrowBack, -1.0 - backMag, 0, 0, backMag);
-
-          // Trägheits-Nachführdruck ⟨F_res⟩ (gold/gelb, oberhalb der Quelle bei Δα ≠ 0)
           update3DArrow(arrowInertia, 0, 1.55, 0, phys.inertiaForce * 2.4);
 
-          // Mikroskopische Phasenringe vorne & hinten
           const fScale = 0.85 + 0.25 * phys.phaseFront;
           const bScale = 0.85 + 0.25 * phys.phaseBack;
           microRingFront.position.set(1.15 + 0.18 * phys.phaseFront, 0, 0);
@@ -1490,7 +1512,7 @@
       }
 
       /* =======================================================================
-         9. OFFLINE- / WEBGL-FALLBACK (3D-PROJEKTION AUF 2D-CANVAS)
+         8. OFFLINE- / WEBGL-FALLBACK (3D-PROJEKTION AUF 2D-CANVAS)
          ======================================================================= */
       function renderFallback3D(phys) {
         const w = viewport3D.getBoundingClientRect().width;
@@ -1514,22 +1536,30 @@
           };
         }
 
-        // Wellenkreise in 3D-Perspektive
-        for (let i = 0; i < state.waveFronts.length; i++) {
-          const wf = state.waveFronts[i];
-          const r = wf.age * C_SPEED;
-          const wx = wf.emitX - state.sourceWorldX;
-          const fade = Math.max(0, 1 - wf.age / MAX_WAVE_AGE);
-          const p = proj(wx, 0, 0);
-
-          fallbackCtx.strokeStyle = `rgba(56, 189, 248, ${0.45 * fade})`;
-          fallbackCtx.lineWidth = 1.6;
+        // Konzentrisches / mitgeführtes Spannungsfeld
+        for (let k = 1; k <= 4; k++) {
+          const r = (1.6 + k * 1.45) * scale;
+          const p = proj(-phys.beta * k * 0.3, 0, 0);
+          fallbackCtx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+          fallbackCtx.lineWidth = 1.5;
           fallbackCtx.beginPath();
-          fallbackCtx.ellipse(p.px, p.py, r * scale, r * scale * Math.max(0.25, Math.abs(cosE)), 0, 0, Math.PI * 2);
+          fallbackCtx.ellipse(p.px, p.py, r, r * Math.max(0.25, Math.abs(cosE)), 0, 0, Math.PI * 2);
           fallbackCtx.stroke();
         }
 
-        // Quelle
+        // Auslaufende Anpassungswellen bei Δα ≠ 0
+        for (let j = 0; j < state.adjustmentWaves.length; j++) {
+          const aw = state.adjustmentWaves[j];
+          const r = aw.age * C_SPEED * scale;
+          const fade = Math.max(0, 1 - aw.age / MAX_ADJUST_AGE);
+          const p = proj(aw.emitX - state.sourceWorldX, 0, 0);
+          fallbackCtx.strokeStyle = `rgba(251, 191, 36, ${0.75 * fade})`;
+          fallbackCtx.lineWidth = 2;
+          fallbackCtx.beginPath();
+          fallbackCtx.ellipse(p.px, p.py, r, r * Math.max(0.25, Math.abs(cosE)), 0, 0, Math.PI * 2);
+          fallbackCtx.stroke();
+        }
+
         const center = proj(0, 0, 0);
         fallbackCtx.fillStyle = "#60a5fa";
         fallbackCtx.beginPath();
@@ -1734,7 +1764,6 @@
       window.addEventListener("load", () => {
         init3DScene();
         resizeAll();
-        seedInitialWaveFronts();
         requestAnimationFrame(animationLoop);
       });
     })();
