@@ -143,6 +143,75 @@
     .link-box-button:active {
       transform: scale(0.97);
     }
+    .link-box-container {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #1e1b4b, #312e81);
+  color: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #818cf8;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  text-decoration: none;
+  font-family: system-ui, -apple-system, sans-serif;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-sizing: border-box;
+}
+
+.link-box-container:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 12px 20px rgba(0,0,0,0.15);
+}
+
+.link-box-icon {
+  font-size: 28px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.link-box-content {
+  flex-grow: 1;
+}
+
+.link-box-title {
+  margin: 0 0 4px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.link-box-description {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.85;
+  color: #ffffff;
+  line-height: 1.4;
+}
+
+.link-box-button {
+  padding: 10px 18px;
+  background: #6366f1;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity 0.2s ease;
+}
+
+.link-box-container:hover .link-box-button {
+  opacity: 0.9;
+}
+
+@media (max-width: 520px) {
+  .link-box-container {
+    flex-direction: column;
+    text-align: center;
+    align-items: center;
+  }
+}
   </style>
 </head>
 <body>
@@ -216,7 +285,21 @@
     <li>Beim <strong>klassischen akustischen Bugkegel</strong> (Überschall, $v &gt; c_{\text{Schall}}$) gilt $\sin(\mu) = \frac{c_{\text{Schall}}}{v}$.</li>
     <li>Beim <strong>WRZT-Bugwinkel $\alpha$</strong> für $v &lt; c$ gilt dagegen $\sin(\alpha) = \frac{v}{c}$ und $\cos(\alpha) = \frac{1}{\gamma}$.</li>
   </ul>
-  <p>Ob $\alpha$ in deiner Formalisierung primär als <strong>Phasen-/Wellenfrontwinkel</strong> der bewegten Struktur oder als <strong>Geometrie-Parameter</strong> der Raumzeit-Deformation definiert ist, bestimmt, wie direkt sich daraus Wellenfronten und Lorentzfaktor in deinen 3D-Simulationen ableiten lassen.</p>
+  <p>Ob $\alpha$ in der Formalisierung primär als <strong>Phasen-/Wellenfrontwinkel</strong> der bewegten Struktur oder als <strong>Geometrie-Parameter</strong> der Raumzeit-Deformation definiert ist, bestimmt, wie direkt sich daraus Wellenfronten und Lorentzfaktor in der 3D-Simulationen ableiten lassen.</p>
+  
+  <hr>
+  <a href="https://juppijo.github.io/WRZT/WRTZ_Rel/wrzt_3d_visualisierung_wellenfronten_bugwinkel_alpha.html" class="link-box-container" target="_blank" rel="noopener noreferrer">
+  <div class="link-box-icon">🌀</div>
+  <div class="link-box-content">
+    <h3 class="link-box-title">Wellen Bugwinkel</h3>
+    <p class="link-box-description">WRTZ 3d Visualisierung Wellenfronten Bugwinkel Alpha.</p>
+  </div>
+  <div class="link-box-button">Jetzt ansehen →</div>
+</a>
+  <hr>
+  <p>
+    Juppi Jo D. ©️ 2026
+  </p>
 
   <script>
     function toggleFullscreen() {
