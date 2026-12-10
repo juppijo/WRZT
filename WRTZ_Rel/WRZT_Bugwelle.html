@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">  
-<title>WRZT Bugwelle</title>
-   <script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WRZT Bugwelle</title>
+  <script>
     MathJax = {
       tex: {
         inlineMath: [
@@ -23,123 +23,216 @@
   </script>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <style>
-  body {
-    font-family: sans-serif;
-    margin: 40px;
-    color: #112255;
-    background: #ededfd;
-    max-width : 1000px;
-    text-align: justify;
-    padding : auto;
-    margin  : auto;
+    *, *::before, *::after {
+      box-sizing: border-box;
     }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      color: #112255;
+      background: #ededfd;
+      max-width: 1000px;
+      width: 100%;
+      margin: 0 auto;
+      padding: clamp(14px, 4vw, 40px);
+      text-align: left;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 640px) {
+      body {
+        text-align: justify;
+      }
+    }
+
     h1 {
       color: #112299;
+      font-size: clamp(1.45rem, 4.5vw, 2.2rem);
+      line-height: 1.25;
+      margin-top: 0.25rem;
+      margin-bottom: 0.75rem;
+      text-align: left;
     }
+
+    h2 {
+      font-size: clamp(1.1rem, 3.5vw, 1.5rem);
+      overflow-x: auto;
+      max-width: 100%;
+      text-align: center;
+    }
+
+    h3 {
+      color: #112277;
+      font-size: clamp(1.1rem, 3vw, 1.3rem);
+      line-height: 1.35;
+      margin-top: 1.5rem;
+      text-align: left;
+    }
+
+    p, ul, ol {
+      margin-top: 0.6rem;
+      margin-bottom: 0.9rem;
+    }
+
+    ul, ol {
+      padding-left: 1.35rem;
+    }
+
+    li {
+      margin-bottom: 0.45rem;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid #c8c8f0;
+      margin: 1.5rem 0;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      width: 100%;
+      height: auto;
+      margin: 1rem auto;
+      border-radius: 8px;
+    }
+
+    mjx-container[display="true"] {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100% !important;
+      padding: 0.25rem 0;
+    }
+
     .button-container {
       display: flex;
-      justify-content: flex-end; 
-      padding: 10px 15px; 
-      gap: 10px; 
-    }
-    .link-box-button {
       justify-content: flex-end;
-      padding: 10px 18px;
+      padding: 4px 0 8px 0;
+      gap: 10px;
+    }
+
+    .link-box-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 10px 16px;
       background: #112299;
       color: #eeddff;
-      font-size: 13px;
+      border: none;
+      font-size: 16px;
       font-weight: 600;
       border-radius: 8px;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: opacity 0.2s ease;
-      cursor: pointer; 
+      transition: background-color 0.2s ease, transform 0.15s ease;
+      cursor: pointer;
+      touch-action: manipulation;
     }
+
     .link-box-button:hover {
-      background: #666688;
-      padding: 10px 19px;
+      background: #3344bb;
+    }
+
+    .link-box-button:active {
+      transform: scale(0.97);
     }
   </style>
 </head>
 <body>
   <div class="button-container">
-    <button class="link-box-button" onclick="toggleFullscreen()">⛶</button>
+    <button type="button" class="link-box-button" onclick="toggleFullscreen()" aria-label="Vollbild umschalten">⛶</button>
   </div>
+
   <h1>WRZT Bugwelle $\sec(\alpha)$</h1>
 
-  <h2>$$ E = m c² <-> p c$$</h2>
-  
-  <p> In der <strong>Wellenraumzeit-Theorie (WRZT)</strong> beschreibt der <strong>Bugwinkel $\alpha$</strong> (in der trigonometrischen Parametrisierung oft $\theta$ genannt) die geometrische Neigung einer Verdichtungs- bzw. Wellenstruktur, wenn ein bewegtes Objekt oder Wellenpaket durch das als Wellenmedium verstandene Vakuum bzw. Raumzeit-Wellennetzwerk läuft.</p>
-<p>Er verbindet die räumliche Wellenausbreitung direkt mit dem Lorentzfaktor $\gamma$ und der Energie-Impuls-Geometrie.</p>
-<hr>
-<h3>1. Definition und geometrische Bedeutung von $\alpha$</h3>
-<p>In der WRZT markiert $\alpha$ den Übergang bzw. die Neigung zwischen der bewegten Raumspannungs- bzw. Wellenstruktur und dem ungestörten Hintergrundfeld:</p>
-<ul>
-<li><strong>Sinus-Beziehung:</strong></li>
-</ul>
-<p>$$\sin(\alpha) = \frac{v}{c}$$</p>
-<ul>
-<li><strong>Kosinus-Beziehung:</strong></li>
-</ul>
-<p>$$\cos(\alpha) = \sqrt{1 - \frac{v^2}{c^2}} = \frac{1}{\gamma}$$</p>
-<ul>
-<li><strong>Tangens-Beziehung:</strong></li>
-</ul>
-<p>$$\tan(\alpha) = \frac{\sin(\alpha)}{\cos(\alpha)} = \gamma \frac{v}{c} = \frac{p}{m c}$$</p>
-<p>Da in der Relativitätstheorie $0 \le v &lt; c$ gilt, liegt $\alpha$ im Bereich $0 \le \alpha &lt; \frac{\pi}{2}$ (also unterhalb von $90^\circ$):</p>
-<ul>
-<li>Bei <strong>Ruhe ($v = 0$)</strong> ist $\alpha = 0$, $\cos(\alpha) = 1$ und $\gamma = 1$ – keine bewegungsbedingte Verzeichnung.</li>
-<li>Mit <strong>zunehmender Geschwindigkeit ($v \to c$)</strong> wächst $\alpha$ gegen $90^\circ$, $\cos(\alpha)$ sinkt gegen $0$ und $\gamma$ wächst stark an.</li>
-</ul>
-<hr>
-<h3>2. Zusammenhang mit dem Lorentzfaktor $\gamma$</h3>
-<p>Der Lorentzfaktor $\gamma$ erscheint in der WRZT-Winkelgeometrie als <strong>Kehrwert des Kosinus</strong> des Bugwinkels $\alpha$:</p>
-<p>$$\gamma = \frac{1}{\cos(\alpha)}$$</p>
-<p>Dadurch lassen sich die relativistischen Größen direkt als Projektionen bzw. Skalenfaktoren lesen:</p>
-<ul>
-<li><strong>Gesamtenergie:</strong></li>
-</ul>
-<p>$$E = \gamma m c^2 = \frac{m c^2}{\cos(\alpha)}$$</p>
-<ul>
-<li><strong>Impuls:</strong></li>
-</ul>
-<p>$$p = \gamma m v = m c \tan(\alpha)$$</p>
-<ul>
-<li><strong>Energie-Impuls-Beziehung:</strong></li>
-</ul>
-<p>$$E^2 = (m c^2)^2 + (p c)^2 = (m c^2)^2 \bigl(1 + \tan^2(\alpha)\bigr) = \frac{(m c^2)^2}{\cos^2(\alpha)}$$</p>
-<p>In dieser Sichtweise ist $\gamma$ kein bloßer Korrekturfaktor auf dem Papier, sondern die direkte Folge der Winkelgeometrie ($\sec(\alpha) = 1/\cos(\alpha)$) zwischen Ruhezustand und bewegter Wellenstruktur.</p>
-<hr>
-<h3>3. Verbindung zur Wellenausbreitung in der WRZT</h3>
-<p>Wenn sich ein Wellenpaket oder eine Quelle mit Geschwindigkeit $v$ durch ein Medium mit Ausbreitungsgeschwindigkeit $c$ bewegt, verändert sich die Wellenausbreitung richtungsabhängig:</p>
-<ol>
-<li><strong>Richtungsabhängige Wellenlängen und Frequenzen:</strong> In Bewegungsrichtung werden Wellenfronten gestaucht (höhere Frequenz / kürzere Wellenlänge), entgegen der Bewegungsrichtung gedehnt (tiefere Frequenz / längere Wellenlänge) – wie im Wellenfrontbild oben schematisch sichtbar.</li>
-<li><strong>Transversale Phase und Lorentz-Skalierung:</strong> Quer zur Bewegungsrichtung bleibt der Abstand der Quelle zur Wellenausbreitung an den Faktor $\sqrt{1 - v^2/c^2} = \cos(\alpha)$ gekoppelt. Dadurch hängen Phasenfortschritt, transversale Doppler-Verschiebung und Zeitdilatation eng mit $\cos(\alpha)$ und $\sin(\alpha)$ zusammen.</li>
-<li><strong>Grenze $v \to c$:</strong> Erreicht eine Ausbreitung die Lichtgeschwindigkeit $c$, wird $\sin(\alpha) \to 1$ und $\cos(\alpha) \to 0$. Bei masselosen Wellen ($m = 0$) entfällt der Ruhenergie-Term $m c^2$ und es gilt $E = p c$.</li>
-</ol>
-<hr>
-<h3>4. Abgrenzung zum klassischen Mach-/Bugkegel</h3>
-<p>Ein wichtiger Punkt zur sauberen Einordnung in der WRZT:</p>
-<ul>
-<li>Beim <strong>klassischen akustischen Bugkegel</strong> (Überschall, $v &gt; c_{\text{Schall}}$) gilt $\sin(\mu) = \frac{c_{\text{Schall}}}{v}$.</li>
-<li>Beim <strong>WRZT-Bugwinkel $\alpha$</strong> für $v &lt; c$ gilt dagegen $\sin(\alpha) = \frac{v}{c}$ und $\cos(\alpha) = \frac{1}{\gamma}$.</li>
-</ul>
-<p>Ob $\alpha$ in deiner Formalisierung primär als <strong>Phasen-/Wellenfrontwinkel</strong> der bewegten Struktur oder als <strong>Geometrie-Parameter</strong> der Raumzeit-Deformation definiert ist, bestimmt, wie direkt sich daraus Wellenfronten und Lorentzfaktor in deinen 3D-Simulationen ableiten lassen.</p>
+  <h2>$$ E = m c^2 \leftrightarrow p c $$</h2>
 
+  <p>In der <strong>Wellenraumzeit-Theorie (WRZT)</strong> beschreibt der <strong>Bugwinkel $\alpha$</strong> (in der trigonometrischen Parametrisierung oft $\theta$ genannt) die geometrische Neigung einer Verdichtungs- bzw. Wellenstruktur, wenn ein bewegtes Objekt oder Wellenpaket durch das als Wellenmedium verstandene Vakuum bzw. Raumzeit-Wellennetzwerk läuft.</p>
+  <p>Er verbindet die räumliche Wellenausbreitung direkt mit dem Lorentzfaktor $\gamma$ und der Energie-Impuls-Geometrie.</p>
 
-  
+  <hr>
+  <img src="wrzt_bugwinkel_v07c.svg" alt="WRZT Bugwelle">
+  <hr>
+
+  <h3>1. Definition und geometrische Bedeutung von $\alpha$</h3>
+  <p>In der WRZT markiert $\alpha$ den Übergang bzw. die Neigung zwischen der bewegten Raumspannungs- bzw. Wellenstruktur und dem ungestörten Hintergrundfeld:</p>
+  <ul>
+    <li><strong>Sinus-Beziehung:</strong></li>
+  </ul>
+  <p>$$\sin(\alpha) = \frac{v}{c}$$</p>
+  <ul>
+    <li><strong>Kosinus-Beziehung:</strong></li>
+  </ul>
+  <p>$$\cos(\alpha) = \sqrt{1 - \frac{v^2}{c^2}} = \frac{1}{\gamma}$$</p>
+  <ul>
+    <li><strong>Tangens-Beziehung:</strong></li>
+  </ul>
+  <p>$$\tan(\alpha) = \frac{\sin(\alpha)}{\cos(\alpha)} = \gamma \frac{v}{c} = \frac{p}{m c}$$</p>
+  <p>Da in der Relativitätstheorie $0 \le v &lt; c$ gilt, liegt $\alpha$ im Bereich $0 \le \alpha &lt; \frac{\pi}{2}$ (also unterhalb von $90^\circ$):</p>
+  <ul>
+    <li>Bei <strong>Ruhe ($v = 0$)</strong> ist $\alpha = 0$, $\cos(\alpha) = 1$ und $\gamma = 1$ – keine bewegungsbedingte Verzeichnung.</li>
+    <li>Mit <strong>zunehmender Geschwindigkeit ($v \to c$)</strong> wächst $\alpha$ gegen $90^\circ$, $\cos(\alpha)$ sinkt gegen $0$ und $\gamma$ wächst stark an.</li>
+  </ul>
+
+  <hr>
+  <h3>2. Zusammenhang mit dem Lorentzfaktor $\gamma$</h3>
+  <p>Der Lorentzfaktor $\gamma$ erscheint in der WRZT-Winkelgeometrie als <strong>Kehrwert des Kosinus</strong> des Bugwinkels $\alpha$:</p>
+  <p>$$\gamma = \frac{1}{\cos(\alpha)}$$</p>
+  <p>Dadurch lassen sich die relativistischen Größen direkt als Projektionen bzw. Skalenfaktoren lesen:</p>
+  <ul>
+    <li><strong>Gesamtenergie:</strong></li>
+  </ul>
+  <p>$$E = \gamma m c^2 = \frac{m c^2}{\cos(\alpha)}$$</p>
+  <ul>
+    <li><strong>Impuls:</strong></li>
+  </ul>
+  <p>$$p = \gamma m v = m c \tan(\alpha)$$</p>
+  <ul>
+    <li><strong>Energie-Impuls-Beziehung:</strong></li>
+  </ul>
+  <p>$$E^2 = (m c^2)^2 + (p c)^2 = (m c^2)^2 \bigl(1 + \tan^2(\alpha)\bigr) = \frac{(m c^2)^2}{\cos^2(\alpha)}$$</p>
+  <p>In dieser Sichtweise ist $\gamma$ kein bloßer Korrekturfaktor auf dem Papier, sondern die direkte Folge der Winkelgeometrie ($\sec(\alpha) = 1/\cos(\alpha)$) zwischen Ruhezustand und bewegter Wellenstruktur.</p>
+
+  <hr>
+  <h3>3. Verbindung zur Wellenausbreitung in der WRZT</h3>
+  <p>Wenn sich ein Wellenpaket oder eine Quelle mit Geschwindigkeit $v$ durch ein Medium mit Ausbreitungsgeschwindigkeit $c$ bewegt, verändert sich die Wellenausbreitung richtungsabhängig:</p>
+  <ol>
+    <li><strong>Richtungsabhängige Wellenlängen und Frequenzen:</strong> In Bewegungsrichtung werden Wellenfronten gestaucht (höhere Frequenz / kürzere Wellenlänge), entgegen der Bewegungsrichtung gedehnt (tiefere Frequenz / längere Wellenlänge) – wie im Wellenfrontbild oben schematisch sichtbar.</li>
+    <li><strong>Transversale Phase und Lorentz-Skalierung:</strong> Quer zur Bewegungsrichtung bleibt der Abstand der Quelle zur Wellenausbreitung an den Faktor $\sqrt{1 - v^2/c^2} = \cos(\alpha)$ gekoppelt. Dadurch hängen Phasenfortschritt, transversale Doppler-Verschiebung und Zeitdilatation eng mit $\cos(\alpha)$ und $\sin(\alpha)$ zusammen.</li>
+    <li><strong>Grenze $v \to c$:</strong> Erreicht eine Ausbreitung die Lichtgeschwindigkeit $c$, wird $\sin(\alpha) \to 1$ und $\cos(\alpha) \to 0$. Bei masselosen Wellen ($m = 0$) entfällt der Ruhenergie-Term $m c^2$ und es gilt $E = p c$.</li>
+  </ol>
+
+  <hr>
+  <h3>4. Abgrenzung zum klassischen Mach-/Bugkegel</h3>
+  <p>Ein wichtiger Punkt zur sauberen Einordnung in der WRZT:</p>
+  <ul>
+    <li>Beim <strong>klassischen akustischen Bugkegel</strong> (Überschall, $v &gt; c_{\text{Schall}}$) gilt $\sin(\mu) = \frac{c_{\text{Schall}}}{v}$.</li>
+    <li>Beim <strong>WRZT-Bugwinkel $\alpha$</strong> für $v &lt; c$ gilt dagegen $\sin(\alpha) = \frac{v}{c}$ und $\cos(\alpha) = \frac{1}{\gamma}$.</li>
+  </ul>
+  <p>Ob $\alpha$ in deiner Formalisierung primär als <strong>Phasen-/Wellenfrontwinkel</strong> der bewegten Struktur oder als <strong>Geometrie-Parameter</strong> der Raumzeit-Deformation definiert ist, bestimmt, wie direkt sich daraus Wellenfronten und Lorentzfaktor in deinen 3D-Simulationen ableiten lassen.</p>
+
   <script>
-  function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(err => {
-        alert("Fehler beim Aktivieren des Vollbildmodus!");
-      });
-    } else {
-      if (document.exitFullscreen) {
+    function toggleFullscreen() {
+      const target = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (target.requestFullscreen) {
+          target.requestFullscreen().catch(() => {
+            alert("Vollbild wird auf diesem Gerät oder in dieser Ansicht nicht unterstützt.");
+          });
+        } else {
+          alert("Vollbild wird auf diesem Gerät oder in dieser Ansicht nicht unterstützt.");
+        }
+      } else if (document.exitFullscreen) {
         document.exitFullscreen();
       }
     }
-  }
   </script>
 </body>
 </html>
