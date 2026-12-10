@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>WRZT – Kräftegleichgewicht &amp; Trägheit (Wellenausbreitung von innen nach außen)</title>
+  <style>
+    /* =========================================================================
+       DESIGN-TOKENS & WRZT-FARBSCHEMA (#ededfd / #112255 / #112299)
+       ========================================================================= */
+    :root {
+      --bg-page: #ededfd;
+      --bg-card: #ffffff;
+      --bg-sub: #f5f6ff;
+      --bg-canvas: #f9faff;
+      --text-main: #112255;
+      --text-heading: #112299;
+      --text-muted: #4a5780;
+      --border-color: #c8cff4;
+      --accent-primary: #112299;
+      --accent-primary-hover: #2438b8;
+      --accent-soft: #dde2ff;
+      --color-front: #e11d48;      /* Vorne (gestaucht) */
+      --color-back: #0284c7;       /* Hinten (gedehnt) */
+      --color-side: #7c3aed;       /* Quer / Transversal (∝ cos α) */
+      --color-net: #059669;        /* Zeitmittel ⟨F_res⟩ = 0 */
+      --color-inertia: #dc2626;    /* Trägheitswiderstand F_trägheit bei Δα ≠ 0 */
+      --grid-line: rgba(17, 34, 153, 0.10);
+      --shadow-card: 0 8px 24px rgba(17, 34, 85, 0.08);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+    }
+
+    body.theme-dark {
+      --bg-page: #0a0f1d;
+      --bg-card: #121a2f;
+      --bg-sub: #18233f;
+      --bg-canvas: #0c1324;
+      --text-main: #e2e8f0;
+      --text-heading: #93c5fd;
+      --text-muted: #94a3b8;
+      --border-color: #28365b;
+      --accent-primary: #3b82f6;
+      --accent-primary-hover: #60a5fa;
+      --accent-soft: #1e2e52;
+      --color-front: #fb7185;
+      --color-back: #38bdf8;
+      --color-side: #a78bfa;
+      --color-net: #34d399;
+      --color-inertia: #f87171;
+      --grid-line: rgba(148, 163, 184, 0.12);
+      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: clamp(8px, 2vw, 20px);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* =========================================================================
+       KOPFZEILE & TOOLBAR
+       ========================================================================= */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: clamp(1.1rem, 3vw, 1.6rem);
+      color: var(--text-heading);
+      line-height: 1.25;
+    }
+
+    .title-group .subtitle {
+      margin: 3px 0 0 0;
+      font-size: clamp(0.8rem, 2vw, 0.94rem);
+      color: var(--text-muted);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-sub);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .btn:hover {
+      border-color: var(--accent-primary);
+      background: var(--accent-soft);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent-primary);
+      color: #ffffff;
+      border-color: var(--accent-primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-accel {
+      background: rgba(220, 38, 38, 0.12);
+      border-color: var(--color-inertia);
+      color: var(--color-inertia);
+    }
+
+    .btn-accel:hover {
+      background: var(--color-inertia);
+      color: #ffffff;
+    }
+
+    .btn-decel {
+      background: rgba(2, 132, 199, 0.12);
+      border-color: var(--color-back);
+      color: var(--color-back);
+    }
+
+    .btn-decel:hover {
+      background: var(--color-back);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       LIVE-STATUSZEILE (BUGWINKEL α, LORENTZFAKTOR γ, KRÄFTEBILANZ)
+       ========================================================================= */
+    .status-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      box-shadow: var(--shadow-card);
+      font-size: 0.88rem;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+    }
+
+    .status-badge.equilibrium {
+      background: rgba(5, 150, 105, 0.14);
+      color: var(--color-net);
+      border: 1px solid rgba(5, 150, 105, 0.35);
+    }
+
+    .status-badge.transient {
+      background: rgba(220, 38, 38, 0.14);
+      color: var(--color-inertia);
+      border: 1px solid rgba(220, 38, 38, 0.4);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .metrics-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.83rem;
+    }
+
+    .metric-pill {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+    }
+
+    .metric-pill strong {
+      color: var(--text-heading);
+    }
+
+    /* =========================================================================
+       HAUPT-GRID (RESPONSIV FÜR HOCH- & QUERFORMAT)
+       ========================================================================= */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1.65fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 13px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      background: var(--bg-canvas);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+    }
+
+    #waveCanvas {
+      height: clamp(280px, 46vw, 415px);
+    }
+
+    #scopeCanvas {
+      height: clamp(160px, 23vw, 200px);
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-top: 9px;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       STEUERUNGSPANEL & SCHIEBEREGLER
+       ========================================================================= */
+    .control-group {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 11px;
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 28px;
+      accent-color: var(--accent-primary);
+      cursor: pointer;
+    }
+
+    .scale-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .button-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .button-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    @media (max-width: 400px) {
+      .button-row-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 6px 9px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-pill input {
+      accent-color: var(--accent-primary);
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+
+    /* =========================================================================
+       ERKLÄRUNGSBOXEN (WRZT-PHYSIK)
+       ========================================================================= */
+    .explanation-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 760px) {
+      .explanation-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .info-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-left: 5px solid var(--accent-primary);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .info-box.front-back {
+      border-left-color: var(--color-front);
+    }
+
+    .info-box.mean-force {
+      border-left-color: var(--color-net);
+    }
+
+    .info-box h3 {
+      margin: 0 0 7px 0;
+      font-size: 0.98rem;
+      color: var(--text-heading);
+    }
+
+    .info-box p {
+      margin: 0 0 7px 0;
+      font-size: 0.88rem;
+    }
+
+    .info-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .formula-tag {
+      display: inline-block;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      background: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-weight: 600;
+      color: var(--text-heading);
+    }
+
+    .collapsed {
+      display: none !important;
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text-heading);
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 999;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- KOPFZEILE -->
+    <header class="top-bar">
+      <div class="title-group">
+        <h1>WRZT: Wellenausbreitung, Bugwinkel α &amp; Trägheit</h1>
+        <p class="subtitle">Wellenfronten expandieren von innen nach außen (r = c·Δt) &bull; Kräftegleichgewicht bei Δα = 0 vs. Trägheitswiderstand bei Δα ≠ 0</p>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-primary" id="btnPlayPause" aria-label="Animation starten oder pausieren">⏸ Pause</button>
+        <button type="button" class="btn" id="btnFrameMode" title="Wechselt zwischen mitbewegter Kamera und ruhendem Laborsystem">🎥 Mitbewegt</button>
+        <button type="button" class="btn" id="btnTheme" title="Farbschema umschalten">🌙 Dunkel</button>
+        <button type="button" class="btn" id="btnTogglePanel" title="Steuerung &amp; Erklärungen ein-/ausklappen">🎛️ Panel</button>
+        <button type="button" class="btn" id="btnFullscreen" aria-label="Vollbild umschalten" title="Vollbild">⛶</button>
+      </div>
+    </header>
+
+    <!-- LIVE-STATUSBANNER -->
+    <section class="status-banner" aria-live="polite">
+      <div id="statusBadge" class="status-badge equilibrium">
+        <span class="status-dot"></span>
+        <span id="statusText">Gleichförmige Bewegung (Δα = 0) → Eingeschwungenes Wellenfeld: ⟨F_res⟩ = 0</span>
+      </div>
+      <div class="metrics-strip">
+        <span class="metric-pill">v / c = <strong id="valBeta">0.50</strong></span>
+        <span class="metric-pill">Bugwinkel α = <strong id="valAlpha">30.0°</strong></span>
+        <span class="metric-pill">cos(α) = <strong id="valCos">0.866</strong></span>
+        <span class="metric-pill">γ = sec(α) = <strong id="valGamma">1.155</strong></span>
+        <span class="metric-pill">⟨F_res⟩ = <strong id="valFNet">0.000</strong></span>
+      </div>
+    </section>
+
+    <!-- HAUPTBEREICH -->
+    <div class="main-grid">
+      <!-- LINKE SPALTE: WELLENFELD & OSZILLOSKOP -->
+      <div class="stack">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">1. Wellenfronten (von innen nach außen), Bugwinkel α &amp; Kräftebilanz</h2>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Emission bei r = 0 &rarr; Expansion mit c</span>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="waveCanvas"></canvas>
+          </div>
+          <div class="legend-bar">
+            <span class="legend-item"><span class="swatch" style="background: var(--color-front);"></span>Vorne (rechts): gestauchte Wellenfronten</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--color-back);"></span>Hinten (links): gedehnte Wellenfronten</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--color-side);"></span>Quer: symmetrisch (&prop; cos &alpha;)</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--color-net);"></span>Zeitmittel &langle;F_res&rangle; = 0</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--color-inertia);"></span>Trägheitskraft F_trägheit (bei &Delta;&alpha; &ne; 0)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">2. Echtzeit-Oszilloskop: Mikro-Oszillation F_mikro(t) vs. Zeitmittel &langle;F_res&rangle;</h2>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Phasenzyklen mitteln sich über die Perioden weg</span>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="scopeCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECHTE SPALTE: INTERAKTIVE STEUERUNG -->
+      <aside class="stack" id="sidePanel">
+        <div class="card stack">
+          <h2 class="card-title">Steuerung &amp; Trägheits-Experiment</h2>
+
+          <!-- Geschwindigkeit v/c -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="sliderBeta">Geschwindigkeit v / c (= sin &alpha;)</label>
+              <span id="sliderBetaLabel" style="color: var(--text-heading);">0.50 c</span>
+            </div>
+            <input type="range" id="sliderBeta" min="0" max="0.85" step="0.01" value="0.50">
+            <div class="scale-ticks">
+              <span>0.00 (Ruhe)</span>
+              <span>0.50 (&alpha; = 30&deg;)</span>
+              <span>0.85 (&alpha; = 58.2&deg;)</span>
+            </div>
+          </div>
+
+          <!-- Wellenfrequenz -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="sliderFreq">Wellenfrequenz (Emissionsrate f₀)</label>
+              <span id="sliderFreqLabel" style="color: var(--text-heading);">2.4 Hz</span>
+            </div>
+            <input type="range" id="sliderFreq" min="1.0" max="4.5" step="0.1" value="2.4">
+            <div class="scale-ticks">
+              <span>1.0 Hz (langwellig)</span>
+              <span>2.4 Hz</span>
+              <span>4.5 Hz (kurzwellig)</span>
+            </div>
+          </div>
+
+          <!-- Beschleunigungs- und Brems-Impulse -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <span>Trägheitstest: Winkeländerung &Delta;&alpha; &ne; 0 auslösen</span>
+            </div>
+            <p style="margin: 0 0 8px 0; font-size: 0.81rem; color: var(--text-muted);">
+              Ändert <strong>v</strong> und <strong>&alpha;</strong> impulsartig. Solange die neu ausgesendeten Wellenfronten noch nicht nach außen gelaufen sind, wirkt der rote <strong>Trägheitswiderstand F_trägheit</strong> entgegen &Delta;v:
+            </p>
+            <div class="button-row-2">
+              <button type="button" class="btn btn-accel" id="btnAccel">⚡ Beschleunigen (+&Delta;v)</button>
+              <button type="button" class="btn btn-decel" id="btnDecel">🛑 Abbremsen (&minus;&Delta;v)</button>
+            </div>
+          </div>
+
+          <!-- Ebenen-Toggles -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <span>Anzeige-Ebenen im Wellenfeld</span>
+            </div>
+            <div class="toggle-row">
+              <label class="check-pill">
+                <input type="checkbox" id="chkMicroForces" checked>
+                <span>Mikro-Kräfte F_mikro(t)</span>
+              </label>
+              <label class="check-pill">
+                <input type="checkbox" id="chkMeanForces" checked>
+                <span>Mittelwert &langle;F&rangle; &amp; F_trägheit</span>
+              </label>
+              <label class="check-pill">
+                <input type="checkbox" id="chkAngleCone" checked>
+                <span>Bugwinkel &alpha; &amp; Querachse</span>
+              </label>
+              <label class="check-pill">
+                <input type="checkbox" id="chkGrid" checked>
+                <span>Homogenes Medium-Netz</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Schnell-Presets -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <span>Schnellwahl Geschwindigkeit</span>
+            </div>
+            <div class="button-row-3">
+              <button type="button" class="btn" data-preset="0.00">Ruhe (0.00 c)</button>
+              <button type="button" class="btn" data-preset="0.50">Mittel (0.50 c)</button>
+              <button type="button" class="btn" data-preset="0.80">Schnell (0.80 c)</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- WRZT-ERKLÄRUNGSBOXEN -->
+    <section class="explanation-grid" id="explanationSection">
+      <article class="info-box front-back">
+        <h3>1. Ausbreitung von innen nach außen &amp; Gleichgewicht (&Delta;&alpha; = 0)</h3>
+        <p>
+          Jede Wellenfront entsteht am aktuellen Ort der Struktur (<span class="formula-tag">r = 0</span>) und breitet sich mit <span class="formula-tag">c</span> radial nach außen aus, während ihr Emissionszentrum im homogenen Medium zurückbleibt. Dadurch sind die Wellen vorne gestaucht (<span class="formula-tag">&lambda;_vorne = &lambda;₀(1 &minus; v/c)</span>) und hinten gedehnt (<span class="formula-tag">&lambda;_hinten = &lambda;₀(1 + v/c)</span>).
+        </p>
+        <p>
+          Bei <strong>konstanter Geschwindigkeit</strong> (<span class="formula-tag">&Delta;&alpha; = 0</span>) ist das Muster eingeschwungen: Es entsteht kein netto bremsender oder antreibender Nachführdruck – <span class="formula-tag">&langle;F_vorne&rangle; + &langle;F_hinten&rangle; = 0</span>.
+        </p>
+      </article>
+
+      <article class="info-box mean-force">
+        <h3>2. Zeitmittel &langle;F_res&rangle; = 0 vs. Trägheitswiderstand bei &Delta;&alpha; &ne; 0</h3>
+        <p>
+          Im Oszilloskop schwingt <span class="formula-tag">F_mikro(t)</span> durch Wellenberge und -täler ständig um null, mittelt sich aber über die Phasenzyklen exakt zu <span class="formula-tag">&langle;F_res&rangle; = 0</span>.
+        </p>
+        <p>
+          Erst bei <strong>Beschleunigung (<span class="formula-tag">&Delta;&alpha; &ne; 0</span>)</strong> passt sich der Bugwinkel <span class="formula-tag">&alpha; = arcsin(v/c)</span> mit endlicher Geschwindigkeit <span class="formula-tag">c</span> an. Bis die neuen Wellenfronten nach außen gelaufen sind, wirkt der asymmetrische Trägheitswiderstand <span class="formula-tag">F_trägheit</span> entgegen der Geschwindigkeitsänderung.
+        </p>
+      </article>
+    </section>
+  </div>
+
+  <div id="toast" class="toast-msg" role="status"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =======================================================================
+         1. PHYSIKALISCHE KONSTANTEN & SIMULATIONSZUSTAND
+         ======================================================================= */
+      const C_SPEED = 135; // Ausbreitungsgeschwindigkeit c in Pixel/Sekunde
+
+      const state = {
+        running: true,
+        followCamera: true,          // true = Mitbewegtes Bezugssystem, false = Laborsystem
+        darkTheme: false,
+        betaTarget: 0.50,            // Soll-Geschwindigkeit v/c
+        betaCurrent: 0.50,           // Momentane Geschwindigkeit v/c
+        alphaField: Math.asin(0.50), // Im Nahfeld eingeschwungener Bugwinkel α
+        freqHz: 2.4,                 // Emissionsfrequenz f0 in Hz
+        time: 0,
+        emitAccumulator: 0,
+        sourceWorldX: 0,             // Weltkoordinate der Struktur im homogenen Medium
+        waveFronts: [],              // Liste ausgesendeter Wellenfronten: { emitX, emitTime, age, betaAtEmit }
+        scopeHistory: [],            // Zeitreihe für Oszilloskop
+        maxHistory: 280
+      };
+
+      /* =======================================================================
+         2. DOM-REFERENZEN
+         ======================================================================= */
+      const waveCanvas = document.getElementById("waveCanvas");
+      const waveCtx = waveCanvas.getContext("2d");
+      const scopeCanvas = document.getElementById("scopeCanvas");
+      const scopeCtx = scopeCanvas.getContext("2d");
+
+      const sliderBeta = document.getElementById("sliderBeta");
+      const sliderBetaLabel = document.getElementById("sliderBetaLabel");
+      const sliderFreq = document.getElementById("sliderFreq");
+      const sliderFreqLabel = document.getElementById("sliderFreqLabel");
+
+      const btnPlayPause = document.getElementById("btnPlayPause");
+      const btnFrameMode = document.getElementById("btnFrameMode");
+      const btnTheme = document.getElementById("btnTheme");
+      const btnTogglePanel = document.getElementById("btnTogglePanel");
+      const btnFullscreen = document.getElementById("btnFullscreen");
+      const btnAccel = document.getElementById("btnAccel");
+      const btnDecel = document.getElementById("btnDecel");
+
+      const chkMicroForces = document.getElementById("chkMicroForces");
+      const chkMeanForces = document.getElementById("chkMeanForces");
+      const chkAngleCone = document.getElementById("chkAngleCone");
+      const chkGrid = document.getElementById("chkGrid");
+
+      const statusBadge = document.getElementById("statusBadge");
+      const statusText = document.getElementById("statusText");
+      const valBeta = document.getElementById("valBeta");
+      const valAlpha = document.getElementById("valAlpha");
+      const valCos = document.getElementById("valCos");
+      const valGamma = document.getElementById("valGamma");
+      const valFNet = document.getElementById("valFNet");
+      const toastEl = document.getElementById("toast");
+
+      /* =======================================================================
+         3. HILFSFUNKTIONEN & RESPONSIVE CANVAS-ANPASSUNG
+         ======================================================================= */
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 2500);
+      }
+
+      function getCssVar(name) {
+        return getComputedStyle(document.body).getPropertyValue(name).trim();
+      }
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        [waveCanvas, scopeCanvas].forEach((canvas) => {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+            const ctx = canvas.getContext("2d");
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+        });
+      }
+
+      window.addEventListener("resize", resizeCanvases);
+
+      /* =======================================================================
+         4. VORBELEGUNG DES WELLENFELDES BEIM START (EINGESCHWUNGENER ZUSTAND)
+         ======================================================================= */
+      function seedInitialWaveFronts() {
+        state.waveFronts = [];
+        const period = 1 / state.freqHz;
+        const maxAge = 4.6;
+        for (let age = period; age <= maxAge; age += period) {
+          // Da sich die Quelle mit betaCurrent * C_SPEED nach rechts bewegt hat,
+          // lag der Sendeort vor 'age' Sekunden um v * age links von sourceWorldX.
+          state.waveFronts.push({
+            emitX: state.sourceWorldX - state.betaCurrent * C_SPEED * age,
+            age: age,
+            betaAtEmit: state.betaCurrent
+          });
+        }
+      }
+
+      /* =======================================================================
+         5. PHYSIK-UPDATE: WELLENEMISSION (r = 0 -> AUSSEN) & TRÄGHEIT (Δα ≠ 0)
+         ======================================================================= */
+      function updatePhysics(dt) {
+        // 1) Geschwindigkeit v/c folgt dem Sollwert sanft (Beschleunigungsphase)
+        const betaDiff = state.betaTarget - state.betaCurrent;
+        state.betaCurrent += betaDiff * Math.min(1, dt * 7.5);
+        if (Math.abs(betaDiff) < 0.0002) {
+          state.betaCurrent = state.betaTarget;
+        }
+
+        const beta = Math.max(0, Math.min(0.85, state.betaCurrent));
+        const alphaTarget = Math.asin(beta);
+
+        // 2) Der Bugwinkel α im umgebenden Wellenfeld passt sich mit endlicher
+        //    Relaxationsrate (entsprechend der Wellenlaufzeit c) an.
+        //    Solange alphaTarget != alphaField, gilt Δα ≠ 0 -> Nachführdruck!
+        const alphaDiff = alphaTarget - state.alphaField;
+        const relaxationRate = 1.65;
+        state.alphaField += alphaDiff * Math.min(1, dt * relaxationRate);
+        if (Math.abs(alphaDiff) < 0.0003) {
+          state.alphaField = alphaTarget;
+        }
+
+        const deltaAlpha = alphaTarget - state.alphaField;
+        const gamma = 1 / Math.cos(state.alphaField);
+        const cosAlpha = Math.cos(state.alphaField);
+
+        // Trägheitswiderstand F_trägheit entgegen Δv / Δα (0 im eingeschwungenen Zustand)
+        const inertiaForce = -deltaAlpha * gamma * 2.5;
+
+        // 3) Struktur bewegt sich mit v = beta * C_SPEED im homogenen Medium nach rechts
+        state.time += dt;
+        state.sourceWorldX += beta * C_SPEED * dt;
+
+        // 4) Neue Wellenfronten direkt an der aktuellen Strukturposition (r = 0) aussenden
+        const period = 1 / state.freqHz;
+        state.emitAccumulator += dt;
+        while (state.emitAccumulator >= period) {
+          state.emitAccumulator -= period;
+          state.waveFronts.push({
+            emitX: state.sourceWorldX, // Sendeort im Medium bleibt zurück!
+            age: 0,
+            betaAtEmit: beta
+          });
+        }
+
+        // 5) Alle ausgesendeten Wellenfronten expandieren radial mit c nach außen (r = c * age)
+        const maxWaveAge = 5.2;
+        for (let i = state.waveFronts.length - 1; i >= 0; i--) {
+          state.waveFronts[i].age += dt;
+          if (state.waveFronts[i].age > maxWaveAge) {
+            state.waveFronts.splice(i, 1);
+          }
+        }
+
+        // 6) Mikroskopische Phasen-Oszillationen F_mikro(t) (Wellenberge & -täler)
+        //    Vorne gestauchte Frequenz f_vorne = f0 / (1 - β), hinten gedehnte f_hinten = f0 / (1 + β)
+        const omega0 = 2 * Math.PI * state.freqHz * 1.4;
+        const phaseFront = Math.sin(state.time * omega0 / Math.max(0.25, 1 - beta * 0.72));
+        const phaseBack = Math.sin(state.time * omega0 / (1 + beta * 0.72) + 0.9);
+        const fMikroOsc = 0.28 * (phaseFront - phaseBack) * 0.5;
+        const fTotalInstant = inertiaForce + fMikroOsc;
+
+        state.scopeHistory.push({
+          micro: fTotalInstant,
+          mean: inertiaForce
+        });
+        if (state.scopeHistory.length > state.maxHistory) {
+          state.scopeHistory.shift();
+        }
+
+        // 7) Live-Metriken & Statusbanner aktualisieren
+        const alphaDeg = (state.alphaField * 180) / Math.PI;
+        valBeta.textContent = beta.toFixed(2);
+        valAlpha.textContent = alphaDeg.toFixed(1) + "°";
+        valCos.textContent = cosAlpha.toFixed(3);
+        valGamma.textContent = gamma.toFixed(3);
+        valFNet.textContent = Math.abs(inertiaForce) < 0.005 ? "0.000" : inertiaForce.toFixed(3);
+
+        if (Math.abs(deltaAlpha) > 0.004) {
+          statusBadge.className = "status-badge transient";
+          statusText.textContent =
+            deltaAlpha > 0
+              ? "Beschleunigung (Δα > 0) → Wellenfeld läuft nach: Trägheitswiderstand F_trägheit < 0"
+              : "Abbremsung (Δα < 0) → Wellenfeld entspannt sich: Trägheitsschub F_trägheit > 0";
+        } else {
+          statusBadge.className = "status-badge equilibrium";
+          statusText.textContent = "Gleichförmige Bewegung (Δα = 0) → Eingeschwungenes Wellenfeld: ⟨F_res⟩ = 0";
+        }
+
+        return {
+          beta,
+          alpha: state.alphaField,
+          cosAlpha,
+          gamma,
+          deltaAlpha,
+          inertiaForce,
+          phaseFront,
+          phaseBack
+        };
+      }
+
+      /* =======================================================================
+         6. ZEICHNEN DES HAUPT-CANVAS (WELLEN VON INNEN NACH AUSSEN & VEKTOREN)
+         ======================================================================= */
+      function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth, headSize) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) return;
+
+        const angle = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(
+          x2 - headSize * Math.cos(angle - Math.PI / 6),
+          y2 - headSize * Math.sin(angle - Math.PI / 6)
+        );
+        ctx.lineTo(
+          x2 - headSize * Math.cos(angle + Math.PI / 6),
+          y2 - headSize * Math.sin(angle + Math.PI / 6)
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function renderWaveCanvas(phys) {
+        const w = waveCanvas.getBoundingClientRect().width;
+        const h = waveCanvas.getBoundingClientRect().height;
+        waveCtx.clearRect(0, 0, w, h);
+
+        const colFront = getCssVar("--color-front");
+        const colBack = getCssVar("--color-back");
+        const colSide = getCssVar("--color-side");
+        const colNet = getCssVar("--color-net");
+        const colInertia = getCssVar("--color-inertia");
+        const colHeading = getCssVar("--text-heading");
+        const colMuted = getCssVar("--text-muted");
+        const colGrid = getCssVar("--grid-line");
+
+        // Bildschirmposition der Struktur (Kamera mitbewegt vs. Laborsystem)
+        const sourceScreenX = state.followCamera
+          ? w * 0.52
+          : (((state.sourceWorldX % (w * 0.72)) + w * 0.72) % (w * 0.72)) + w * 0.14;
+        const cy = h * 0.50;
+
+        // Versatz zwischen Weltkoordinaten und Bildschirmkoordinaten
+        const worldToScreenOffsetX = sourceScreenX - state.sourceWorldX;
+
+        // A) Homogenes, richtungssymmetrisches Raumzeit-Medium (Hintergrundgitter)
+        if (chkGrid.checked) {
+          const gridSpacing = 36;
+          const gridOffsetX = ((worldToScreenOffsetX % gridSpacing) + gridSpacing) % gridSpacing;
+          waveCtx.strokeStyle = colGrid;
+          waveCtx.lineWidth = 1;
+
+          for (let gx = gridOffsetX; gx < w; gx += gridSpacing) {
+            waveCtx.beginPath();
+            waveCtx.moveTo(gx, 0);
+            waveCtx.lineTo(gx, h);
+            waveCtx.stroke();
+          }
+          for (let gy = (h % gridSpacing) / 2; gy < h; gy += gridSpacing) {
+            waveCtx.beginPath();
+            waveCtx.moveTo(0, gy);
+            waveCtx.lineTo(w, gy);
+            waveCtx.stroke();
+          }
+        }
+
+        // B) Wellenfronten von INNEN NACH AUSSEN:
+        //    Jede Wellenfront expandiert von ihrem Sendeort (emitX) mit r = c * age
+        const maxAge = 5.2;
+        for (let i = 0; i < state.waveFronts.length; i++) {
+          const wf = state.waveFronts[i];
+          const radius = wf.age * C_SPEED;
+          if (radius < 1) continue;
+
+          const centerScreenX = wf.emitX + worldToScreenOffsetX;
+          const fade = Math.max(0, 1 - wf.age / maxAge);
+
+          waveCtx.save();
+          // Farbverlauf: hinten (links) gedehnt blau -> vorne (rechts) gestaucht rot
+          const grad = waveCtx.createLinearGradient(
+            centerScreenX - radius,
+            cy,
+            centerScreenX + radius,
+            cy
+          );
+          grad.addColorStop(0, `rgba(2, 132, 199, ${0.46 * fade})`);
+          grad.addColorStop(0.52, `rgba(124, 58, 237, ${0.34 * fade})`);
+          grad.addColorStop(1, `rgba(225, 29, 72, ${0.58 * fade})`);
+
+          waveCtx.strokeStyle = grad;
+          waveCtx.lineWidth = 2.1;
+          waveCtx.beginPath();
+          waveCtx.arc(centerScreenX, cy, radius, 0, Math.PI * 2);
+          waveCtx.stroke();
+
+          // Kleiner Punkt für das ruhende Emissionszentrum im Medium
+          if (wf.age < 2.2) {
+            waveCtx.fillStyle = `rgba(124, 58, 237, ${0.38 * fade})`;
+            waveCtx.beginPath();
+            waveCtx.arc(centerScreenX, cy, 2.2, 0, Math.PI * 2);
+            waveCtx.fill();
+          }
+          waveCtx.restore();
+        }
+
+        // C) Bugwinkel α & geometrische Projektion (sin α = v/c, cos α = 1/γ)
+        if (chkAngleCone.checked) {
+          const coneLen = Math.min(w, h) * 0.35;
+          const a = phys.alpha;
+
+          waveCtx.save();
+          waveCtx.setLineDash([5, 5]);
+          waveCtx.strokeStyle = colMuted;
+          waveCtx.lineWidth = 1.2;
+
+          // Bewegungsachse (horizontal)
+          waveCtx.beginPath();
+          waveCtx.moveTo(sourceScreenX - coneLen * 1.15, cy);
+          waveCtx.lineTo(sourceScreenX + coneLen * 1.15, cy);
+          waveCtx.stroke();
+
+          // Transversale Achse (∝ cos α)
+          const transHeight = coneLen * phys.cosAlpha;
+          waveCtx.strokeStyle = colSide;
+          waveCtx.beginPath();
+          waveCtx.moveTo(sourceScreenX, cy - transHeight);
+          waveCtx.lineTo(sourceScreenX, cy + transHeight);
+          waveCtx.stroke();
+          waveCtx.setLineDash([]);
+
+          // Bugwinkel-Schenkel
+          waveCtx.strokeStyle = colHeading;
+          waveCtx.lineWidth = 1.8;
+          waveCtx.beginPath();
+          waveCtx.moveTo(sourceScreenX, cy);
+          waveCtx.lineTo(sourceScreenX + Math.cos(a) * coneLen, cy - Math.sin(a) * coneLen);
+          waveCtx.moveTo(sourceScreenX, cy);
+          waveCtx.lineTo(sourceScreenX + Math.cos(a) * coneLen, cy + Math.sin(a) * coneLen);
+          waveCtx.stroke();
+
+          // Winkelbogen α
+          if (a > 0.03) {
+            waveCtx.beginPath();
+            waveCtx.arc(sourceScreenX, cy, 42, -a, 0);
+            waveCtx.strokeStyle = colHeading;
+            waveCtx.lineWidth = 2;
+            waveCtx.stroke();
+
+            waveCtx.fillStyle = colHeading;
+            waveCtx.font = "bold 12px sans-serif";
+            waveCtx.fillText(`α = ${((a * 180) / Math.PI).toFixed(1)}°`, sourceScreenX + 48, cy - 8);
+          }
+
+          // Richtungs- und Skalierungslabels
+          waveCtx.font = "600 11px sans-serif";
+          waveCtx.fillStyle = colFront;
+          waveCtx.fillText("Vorne (gestaucht)", sourceScreenX + 58, cy + 22);
+          waveCtx.fillStyle = colBack;
+          waveCtx.fillText("Hinten (gedehnt)", sourceScreenX - 142, cy + 22);
+          waveCtx.fillStyle = colSide;
+          waveCtx.fillText(`cos(α) = ${phys.cosAlpha.toFixed(2)}`, sourceScreenX + 8, cy - transHeight + 12);
+          waveCtx.restore();
+        }
+
+        // D) Bewegte Wellenstruktur / Raumspannungsknoten (Lorentz-Kontraktion ∝ cos α)
+        const coreRadiusY = 20;
+        const coreRadiusX = Math.max(10, coreRadiusY * phys.cosAlpha);
+
+        waveCtx.save();
+        const glow = waveCtx.createRadialGradient(
+          sourceScreenX,
+          cy,
+          2,
+          sourceScreenX,
+          cy,
+          coreRadiusY * 1.9
+        );
+        glow.addColorStop(0, "rgba(17, 34, 153, 0.45)");
+        glow.addColorStop(1, "rgba(17, 34, 153, 0)");
+        waveCtx.fillStyle = glow;
+        waveCtx.beginPath();
+        waveCtx.arc(sourceScreenX, cy, coreRadiusY * 1.9, 0, Math.PI * 2);
+        waveCtx.fill();
+
+        waveCtx.fillStyle = colHeading;
+        waveCtx.strokeStyle = "#ffffff";
+        waveCtx.lineWidth = 2.2;
+        waveCtx.beginPath();
+        waveCtx.ellipse(sourceScreenX, cy, coreRadiusX, coreRadiusY, 0, 0, Math.PI * 2);
+        waveCtx.fill();
+        waveCtx.stroke();
+        waveCtx.restore();
+
+        // E) Mikroskopische Wellenkräfte F_mikro(t) (Wellenberge & -täler)
+        if (chkMicroForces.checked) {
+          const microFrontLen = 24 + phys.phaseFront * 14;
+          const microBackLen = 24 + phys.phaseBack * 14;
+          const sideOsc = Math.sin(state.time * 2 * Math.PI * state.freqHz) * 9;
+
+          drawArrow(
+            waveCtx,
+            sourceScreenX + coreRadiusX + microFrontLen,
+            cy - 9,
+            sourceScreenX + coreRadiusX + 3,
+            cy - 9,
+            colFront,
+            1.9,
+            6
+          );
+          drawArrow(
+            waveCtx,
+            sourceScreenX - coreRadiusX - microBackLen,
+            cy - 9,
+            sourceScreenX - coreRadiusX - 3,
+            cy - 9,
+            colBack,
+            1.9,
+            6
+          );
+          drawArrow(
+            waveCtx,
+            sourceScreenX,
+            cy - coreRadiusY - 20 - sideOsc,
+            sourceScreenX,
+            cy - coreRadiusY - 3,
+            colSide,
+            1.7,
+            5
+          );
+          drawArrow(
+            waveCtx,
+            sourceScreenX,
+            cy + coreRadiusY + 20 + sideOsc,
+            sourceScreenX,
+            cy + coreRadiusY + 3,
+            colSide,
+            1.7,
+            5
+          );
+        }
+
+        // F) Zeitlich gemittelte Kräfte ⟨F_vorne⟩, ⟨F_hinten⟩ und Trägheitskraft F_trägheit
+        if (chkMeanForces.checked) {
+          const eqMag = 46;
+          const frontMean = eqMag + Math.max(0, -phys.inertiaForce) * 34;
+          const backMean = eqMag + Math.max(0, phys.inertiaForce) * 34;
+
+          // ⟨F_vorne⟩ (nach links)
+          drawArrow(
+            waveCtx,
+            sourceScreenX + coreRadiusX + frontMean,
+            cy + 9,
+            sourceScreenX + coreRadiusX + 4,
+            cy + 9,
+            colFront,
+            3.1,
+            8
+          );
+
+          // ⟨F_hinten⟩ (nach rechts)
+          drawArrow(
+            waveCtx,
+            sourceScreenX - coreRadiusX - backMean,
+            cy + 9,
+            sourceScreenX - coreRadiusX - 4,
+            cy + 9,
+            colBack,
+            3.1,
+            8
+          );
+
+          // Kopfanzeige im Canvas: Gleichgewicht vs. roter Trägheitswiderstand
+          const bannerY = 24;
+          waveCtx.textAlign = "center";
+          if (Math.abs(phys.inertiaForce) > 0.015) {
+            const vecLen = phys.inertiaForce * 62;
+            drawArrow(
+              waveCtx,
+              sourceScreenX,
+              bannerY,
+              sourceScreenX + vecLen,
+              bannerY,
+              colInertia,
+              4.2,
+              9
+            );
+            waveCtx.fillStyle = colInertia;
+            waveCtx.font = "bold 12px sans-serif";
+            waveCtx.fillText(
+              "Trägheitswiderstand F_trägheit ≠ 0 (Δα passt sich im Wellenfeld an)",
+              sourceScreenX,
+              bannerY + 18
+            );
+          } else {
+            waveCtx.fillStyle = colNet;
+            waveCtx.font = "bold 12px sans-serif";
+            waveCtx.fillText(
+              "⟨F_vorne⟩ + ⟨F_hinten⟩ = 0  ⇒  ⟨F_res⟩ = 0 (Zustand bleibt erhalten)",
+              sourceScreenX,
+              bannerY
+            );
+          }
+          waveCtx.textAlign = "left";
+        }
+      }
+
+      /* =======================================================================
+         7. ZEICHNEN DES ECHTZEIT-OSZILLOSKOPS
+         ======================================================================= */
+      function renderScopeCanvas() {
+        const w = scopeCanvas.getBoundingClientRect().width;
+        const h = scopeCanvas.getBoundingClientRect().height;
+        scopeCtx.clearRect(0, 0, w, h);
+
+        const colBack = getCssVar("--color-back");
+        const colNet = getCssVar("--color-net");
+        const colInertia = getCssVar("--color-inertia");
+        const colMuted = getCssVar("--text-muted");
+        const colGrid = getCssVar("--grid-line");
+
+        const midY = h * 0.52;
+        const ampY = h * 0.34;
+
+        // Nulllinie
+        scopeCtx.strokeStyle = colGrid;
+        scopeCtx.lineWidth = 1.5;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, midY);
+        scopeCtx.lineTo(w, midY);
+        scopeCtx.stroke();
+
+        // Achsenlabels
+        scopeCtx.fillStyle = colMuted;
+        scopeCtx.font = "11px sans-serif";
+        scopeCtx.fillText("+F (Schub)", 8, 16);
+        scopeCtx.fillText("F = 0 (Kräftegleichgewicht)", 8, midY - 5);
+        scopeCtx.fillText("−F (Trägheitswiderstand)", 8, h - 8);
+
+        const hist = state.scopeHistory;
+        if (hist.length < 2) return;
+
+        const stepX = w / (state.maxHistory - 1);
+
+        // 1) Mikroskopisch schnell oszillierende Wellenkraft F_mikro(t)
+        scopeCtx.save();
+        scopeCtx.strokeStyle = colBack;
+        scopeCtx.lineWidth = 1.5;
+        scopeCtx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = i * stepX;
+          const y = midY - hist[i].micro * ampY;
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.stroke();
+        scopeCtx.restore();
+
+        // 2) Glatte Linie des zeitlichen Mittelwerts ⟨F_res⟩ (grün = 0, rot = Trägheitswiderstand)
+        scopeCtx.save();
+        scopeCtx.lineWidth = 3.2;
+        for (let i = 1; i < hist.length; i++) {
+          const x0 = (i - 1) * stepX;
+          const y0 = midY - hist[i - 1].mean * ampY;
+          const x1 = i * stepX;
+          const y1 = midY - hist[i].mean * ampY;
+
+          const isTransient = Math.abs(hist[i].mean) > 0.015;
+          scopeCtx.strokeStyle = isTransient ? colInertia : colNet;
+          scopeCtx.beginPath();
+          scopeCtx.moveTo(x0, y0);
+          scopeCtx.lineTo(x1, y1);
+          scopeCtx.stroke();
+        }
+        scopeCtx.restore();
+
+        // Legende oben rechts
+        scopeCtx.font = "600 11px sans-serif";
+        scopeCtx.textAlign = "right";
+        scopeCtx.fillStyle = colBack;
+        scopeCtx.fillText("— F_mikro(t) (Wellenberge & -täler)", w - 10, 16);
+        scopeCtx.fillStyle = colNet;
+        scopeCtx.fillText("▬ Zeitmittel ⟨F_res⟩ (grün = 0, rot = Trägheit)", w - 10, 32);
+        scopeCtx.textAlign = "left";
+      }
+
+      /* =======================================================================
+         8. ANIMATIONSSCHLEIFE & INTERAKTIVE BEDIENELEMENTE
+         ======================================================================= */
+      let lastTimestamp = null;
+
+      function animationLoop(timestamp) {
+        if (lastTimestamp === null) lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+        lastTimestamp = timestamp;
+
+        if (state.running) {
+          const phys = updatePhysics(dt);
+          renderWaveCanvas(phys);
+          renderScopeCanvas();
+        }
+
+        requestAnimationFrame(animationLoop);
+      }
+
+      // Geschwindigkeit v/c Schieberegler
+      sliderBeta.addEventListener("input", function () {
+        const val = parseFloat(this.value);
+        state.betaTarget = val;
+        sliderBetaLabel.textContent = val.toFixed(2) + " c";
+      });
+
+      // Wellenfrequenz Schieberegler
+      sliderFreq.addEventListener("input", function () {
+        const val = parseFloat(this.value);
+        state.freqHz = val;
+        sliderFreqLabel.textContent = val.toFixed(1) + " Hz";
+      });
+
+      // Beschleunigungsimpuls (+Δv)
+      btnAccel.addEventListener("click", () => {
+        const next = Math.min(0.85, +(state.betaTarget + 0.18).toFixed(2));
+        if (next === state.betaTarget) {
+          showToast("Maximale Testgeschwindigkeit (0.85 c) bereits erreicht.");
+          return;
+        }
+        state.betaTarget = next;
+        sliderBeta.value = next;
+        sliderBetaLabel.textContent = next.toFixed(2) + " c";
+        showToast("Beschleunigung (+Δv): Bugwinkel α wächst → Trägheitswiderstand F_trägheit entgegen Δv!");
+      });
+
+      // Bremsimpuls (-Δv)
+      btnDecel.addEventListener("click", () => {
+        const next = Math.max(0.00, +(state.betaTarget - 0.18).toFixed(2));
+        if (next === state.betaTarget) {
+          showToast("Ruhezustand (0.00 c) bereits erreicht.");
+          return;
+        }
+        state.betaTarget = next;
+        sliderBeta.value = next;
+        sliderBetaLabel.textContent = next.toFixed(2) + " c";
+        showToast("Abbremsung (−Δv): Bugwinkel α sinkt → Wellenfeld schiebt nach!");
+      });
+
+      // Presets
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = parseFloat(btn.getAttribute("data-preset"));
+          state.betaTarget = val;
+          sliderBeta.value = val;
+          sliderBetaLabel.textContent = val.toFixed(2) + " c";
+        });
+      });
+
+      // Play / Pause
+      btnPlayPause.addEventListener("click", () => {
+        state.running = !state.running;
+        btnPlayPause.textContent = state.running ? "⏸ Pause" : "▶ Start";
+        if (state.running) {
+          lastTimestamp = null;
+        }
+      });
+
+      // Kameraperspektive (Mitbewegt vs. Laborsystem)
+      btnFrameMode.addEventListener("click", () => {
+        state.followCamera = !state.followCamera;
+        btnFrameMode.textContent = state.followCamera ? "🎥 Mitbewegt" : "🔭 Laborsystem";
+        showToast(
+          state.followCamera
+            ? "Ansicht: Mitbewegt mit der Struktur"
+            : "Ansicht: Ruhendes Laborsystem (Sendeorte bleiben sichtbar zurück)"
+        );
+      });
+
+      // Farbschema wechseln
+      btnTheme.addEventListener("click", () => {
+        state.darkTheme = !state.darkTheme;
+        document.body.classList.toggle("theme-dark", state.darkTheme);
+        btnTheme.textContent = state.darkTheme ? "☀️ Hell" : "🌙 Dunkel";
+      });
+
+      // Panel ein-/ausklappen (Smartphone-Optimierung)
+      btnTogglePanel.addEventListener("click", () => {
+        const sidePanel = document.getElementById("sidePanel");
+        const expSection = document.getElementById("explanationSection");
+        const isHidden = sidePanel.classList.toggle("collapsed");
+        expSection.classList.toggle("collapsed", isHidden);
+        setTimeout(resizeCanvases, 30);
+      });
+
+      // Vollbild-Button (ohne alert())
+      btnFullscreen.addEventListener("click", () => {
+        const target = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (target.requestFullscreen) {
+            target.requestFullscreen().catch(() => {
+              showToast("Vollbild wird in dieser Vorschau-Ansicht nicht unterstützt.");
+            });
+          } else {
+            showToast("Vollbild wird auf diesem Gerät nicht unterstützt.");
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      });
+
+      // Start beim Laden
+      window.addEventListener("load", () => {
+        resizeCanvases();
+        seedInitialWaveFronts();
+        requestAnimationFrame(animationLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
