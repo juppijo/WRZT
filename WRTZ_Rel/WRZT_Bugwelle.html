@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  
+<title>WRZT Bugwelle</title>
+   <script>
+    MathJax = {
+      tex: {
+        inlineMath: [
+          ['$', '$'],
+          ['\\(', '\\)']
+        ],
+        displayMath: [
+          ['$$', '$$'],
+          ['\\[', '\\]']
+        ]
+      },
+      svg: {
+        fontCache: 'global'
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+  body {
+    font-family: sans-serif;
+    margin: 40px;
+    color: #112255;
+    background: #ededfd;
+    max-width : 1000px;
+    text-align: justify;
+    padding : auto;
+    margin  : auto;
+    }
+    h1 {
+      color: #112299;
+    }
+    .button-container {
+      display: flex;
+      justify-content: flex-end; 
+      padding: 10px 15px; 
+      gap: 10px; 
+    }
+    .link-box-button {
+      justify-content: flex-end;
+      padding: 10px 18px;
+      background: #112299;
+      color: #eeddff;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity 0.2s ease;
+      cursor: pointer; 
+    }
+    .link-box-button:hover {
+      background: #666688;
+      padding: 10px 19px;
+    }
+  </style>
+</head>
+<body>
+  <div class="button-container">
+    <button class="link-box-button" onclick="toggleFullscreen()">⛶</button>
+  </div>
+  <h1>WRZT Bugwelle $\sec(\alpha)$</h1>
+
+  <h2>$$ E = m c² <-> p c$$</h2>
+  
+  <p> In der <strong>Wellenraumzeit-Theorie (WRZT)</strong> beschreibt der <strong>Bugwinkel $\alpha$</strong> (in der trigonometrischen Parametrisierung oft $\theta$ genannt) die geometrische Neigung einer Verdichtungs- bzw. Wellenstruktur, wenn ein bewegtes Objekt oder Wellenpaket durch das als Wellenmedium verstandene Vakuum bzw. Raumzeit-Wellennetzwerk läuft.</p>
+<p>Er verbindet die räumliche Wellenausbreitung direkt mit dem Lorentzfaktor $\gamma$ und der Energie-Impuls-Geometrie.</p>
+<hr>
+<h3>1. Definition und geometrische Bedeutung von $\alpha$</h3>
+<p>In der WRZT markiert $\alpha$ den Übergang bzw. die Neigung zwischen der bewegten Raumspannungs- bzw. Wellenstruktur und dem ungestörten Hintergrundfeld:</p>
+<ul>
+<li><strong>Sinus-Beziehung:</strong></li>
+</ul>
+<p>$$\sin(\alpha) = \frac{v}{c}$$</p>
+<ul>
+<li><strong>Kosinus-Beziehung:</strong></li>
+</ul>
+<p>$$\cos(\alpha) = \sqrt{1 - \frac{v^2}{c^2}} = \frac{1}{\gamma}$$</p>
+<ul>
+<li><strong>Tangens-Beziehung:</strong></li>
+</ul>
+<p>$$\tan(\alpha) = \frac{\sin(\alpha)}{\cos(\alpha)} = \gamma \frac{v}{c} = \frac{p}{m c}$$</p>
+<p>Da in der Relativitätstheorie $0 \le v &lt; c$ gilt, liegt $\alpha$ im Bereich $0 \le \alpha &lt; \frac{\pi}{2}$ (also unterhalb von $90^\circ$):</p>
+<ul>
+<li>Bei <strong>Ruhe ($v = 0$)</strong> ist $\alpha = 0$, $\cos(\alpha) = 1$ und $\gamma = 1$ – keine bewegungsbedingte Verzeichnung.</li>
+<li>Mit <strong>zunehmender Geschwindigkeit ($v \to c$)</strong> wächst $\alpha$ gegen $90^\circ$, $\cos(\alpha)$ sinkt gegen $0$ und $\gamma$ wächst stark an.</li>
+</ul>
+<hr>
+<h3>2. Zusammenhang mit dem Lorentzfaktor $\gamma$</h3>
+<p>Der Lorentzfaktor $\gamma$ erscheint in der WRZT-Winkelgeometrie als <strong>Kehrwert des Kosinus</strong> des Bugwinkels $\alpha$:</p>
+<p>$$\gamma = \frac{1}{\cos(\alpha)}$$</p>
+<p>Dadurch lassen sich die relativistischen Größen direkt als Projektionen bzw. Skalenfaktoren lesen:</p>
+<ul>
+<li><strong>Gesamtenergie:</strong></li>
+</ul>
+<p>$$E = \gamma m c^2 = \frac{m c^2}{\cos(\alpha)}$$</p>
+<ul>
+<li><strong>Impuls:</strong></li>
+</ul>
+<p>$$p = \gamma m v = m c \tan(\alpha)$$</p>
+<ul>
+<li><strong>Energie-Impuls-Beziehung:</strong></li>
+</ul>
+<p>$$E^2 = (m c^2)^2 + (p c)^2 = (m c^2)^2 \bigl(1 + \tan^2(\alpha)\bigr) = \frac{(m c^2)^2}{\cos^2(\alpha)}$$</p>
+<p>In dieser Sichtweise ist $\gamma$ kein bloßer Korrekturfaktor auf dem Papier, sondern die direkte Folge der Winkelgeometrie ($\sec(\alpha) = 1/\cos(\alpha)$) zwischen Ruhezustand und bewegter Wellenstruktur.</p>
+<hr>
+<h3>3. Verbindung zur Wellenausbreitung in der WRZT</h3>
+<p>Wenn sich ein Wellenpaket oder eine Quelle mit Geschwindigkeit $v$ durch ein Medium mit Ausbreitungsgeschwindigkeit $c$ bewegt, verändert sich die Wellenausbreitung richtungsabhängig:</p>
+<ol>
+<li><strong>Richtungsabhängige Wellenlängen und Frequenzen:</strong> In Bewegungsrichtung werden Wellenfronten gestaucht (höhere Frequenz / kürzere Wellenlänge), entgegen der Bewegungsrichtung gedehnt (tiefere Frequenz / längere Wellenlänge) – wie im Wellenfrontbild oben schematisch sichtbar.</li>
+<li><strong>Transversale Phase und Lorentz-Skalierung:</strong> Quer zur Bewegungsrichtung bleibt der Abstand der Quelle zur Wellenausbreitung an den Faktor $\sqrt{1 - v^2/c^2} = \cos(\alpha)$ gekoppelt. Dadurch hängen Phasenfortschritt, transversale Doppler-Verschiebung und Zeitdilatation eng mit $\cos(\alpha)$ und $\sin(\alpha)$ zusammen.</li>
+<li><strong>Grenze $v \to c$:</strong> Erreicht eine Ausbreitung die Lichtgeschwindigkeit $c$, wird $\sin(\alpha) \to 1$ und $\cos(\alpha) \to 0$. Bei masselosen Wellen ($m = 0$) entfällt der Ruhenergie-Term $m c^2$ und es gilt $E = p c$.</li>
+</ol>
+<hr>
+<h3>4. Abgrenzung zum klassischen Mach-/Bugkegel</h3>
+<p>Ein wichtiger Punkt zur sauberen Einordnung in der WRZT:</p>
+<ul>
+<li>Beim <strong>klassischen akustischen Bugkegel</strong> (Überschall, $v &gt; c_{\text{Schall}}$) gilt $\sin(\mu) = \frac{c_{\text{Schall}}}{v}$.</li>
+<li>Beim <strong>WRZT-Bugwinkel $\alpha$</strong> für $v &lt; c$ gilt dagegen $\sin(\alpha) = \frac{v}{c}$ und $\cos(\alpha) = \frac{1}{\gamma}$.</li>
+</ul>
+<p>Ob $\alpha$ in deiner Formalisierung primär als <strong>Phasen-/Wellenfrontwinkel</strong> der bewegten Struktur oder als <strong>Geometrie-Parameter</strong> der Raumzeit-Deformation definiert ist, bestimmt, wie direkt sich daraus Wellenfronten und Lorentzfaktor in deinen 3D-Simulationen ableiten lassen.</p>
+
+
+  
+  <script>
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(err => {
+        alert("Fehler beim Aktivieren des Vollbildmodus!");
+      });
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    }
+  }
+  </script>
+</body>
+</html>

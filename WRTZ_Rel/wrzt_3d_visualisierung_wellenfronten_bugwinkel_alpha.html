@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="space">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WRZT 3D-Simulation: Wellenfronten &amp; Bugwinkel &alpha;</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 + OrbitControls (zuverlässige Single-File Einbindung) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #070b14;
+      --panel-bg: rgba(12, 18, 32, 0.84);
+      --panel-border: rgba(99, 179, 237, 0.22);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --card-bg: rgba(15, 23, 42, 0.72);
+      --slider-track: #1e293b;
+      --alpha-color: #f59e0b;
+      --ring-color: #10b981;
+      --ellipsoid-color: #c084fc;
+    }
+
+    html[data-theme="lab"] {
+      --bg-canvas: #f1f5f9;
+      --panel-bg: rgba(255, 255, 255, 0.88);
+      --panel-border: rgba(15, 23, 42, 0.14);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --card-bg: rgba(248, 250, 252, 0.9);
+      --slider-track: #cbd5e1;
+      --alpha-color: #d97706;
+      --ring-color: #059669;
+      --ellipsoid-color: #7e22ce;
+    }
+
+    html[data-theme="cyber"] {
+      --bg-canvas: #050505;
+      --panel-bg: rgba(10, 10, 14, 0.9);
+      --panel-border: rgba(0, 255, 170, 0.35);
+      --text-primary: #ecfdf5;
+      --text-secondary: #6ee7b7;
+      --accent: #00ffaa;
+      --accent-soft: rgba(0, 255, 170, 0.15);
+      --card-bg: rgba(14, 20, 18, 0.85);
+      --slider-track: #132a22;
+      --alpha-color: #ffbe0b;
+      --ring-color: #00ffaa;
+      --ellipsoid-color: #ff007f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--slider-track);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-canvas);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"].alpha-slider::-webkit-slider-thumb {
+      background: var(--alpha-color);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+    }
+
+    /* Scrollbar styling for control panel */
+    .panel-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: var(--panel-border);
+      border-radius: 999px;
+    }
+
+    /* Panel collapsed state */
+    .panel-collapsed {
+      transform: translateX(calc(100% + 1.5rem));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      .panel-collapsed {
+        transform: translateY(calc(100% + 1.5rem));
+      }
+    }
+
+    .btn-ui {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-primary);
+      backdrop-filter: blur(12px);
+      transition: all 0.18s ease;
+    }
+    .btn-ui:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .btn-ui:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Viewport Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Fallback Overlay falls WebGL / Three.js blockiert ist -->
+  <div id="fallback-banner" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-950/90 text-slate-100">
+    <div class="max-w-md p-6 rounded-2xl border border-sky-500/30 bg-slate-900 shadow-2xl text-center space-y-3">
+      <h2 class="text-lg font-bold text-sky-400">3D-Renderer Hinweis</h2>
+      <p id="fallback-msg" class="text-sm text-slate-300 leading-relaxed">
+        Three.js konnte nicht geladen werden oder WebGL ist deaktiviert. Bitte prüfe deine Internetverbindung für das Three.js-Modul.
+      </p>
+    </div>
+  </div>
+
+  <!-- Top-Left Title & Quick Telemetry Badge -->
+  <header class="fixed top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-col gap-2 max-w-[calc(100vw-6.5rem)] sm:max-w-md pointer-events-none">
+    <div class="glass-panel rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 pointer-events-auto">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">
+          WRZT 3D &middot; Wellenfronten &amp; Bugwinkel &alpha;
+        </h1>
+      </div>
+      <p class="text-[11px] sm:text-xs mt-1 leading-snug" style="color: var(--text-secondary);">
+        <span class="mono">sin(&alpha;) = v/c</span> &nbsp;|&nbsp;
+        <span class="mono">cos(&alpha;) = 1/&gamma;</span> &nbsp;|&nbsp;
+        <span class="mono">E = m c&sup2; / cos(&alpha;)</span>
+      </p>
+    </div>
+
+    <!-- Kompakte Live-Formel-Leiste -->
+    <div class="glass-panel rounded-xl px-3 py-2 pointer-events-auto hidden md:flex items-center gap-3 text-xs mono">
+      <div>
+        <span style="color: var(--text-secondary);">&beta;=</span><span id="hud-beta" class="font-semibold">0.60</span>
+      </div>
+      <span class="opacity-30">|</span>
+      <div>
+        <span style="color: var(--alpha-color);">&alpha;=</span><span id="hud-alpha" class="font-semibold">36.87&deg;</span>
+      </div>
+      <span class="opacity-30">|</span>
+      <div>
+        <span style="color: var(--ring-color);">cos(&alpha;)=</span><span id="hud-cos" class="font-semibold">0.800</span>
+      </div>
+      <span class="opacity-30">|</span>
+      <div>
+        <span style="color: var(--accent);">&gamma;=</span><span id="hud-gamma" class="font-semibold">1.250</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Top-Right Quick Action Toolbar -->
+  <div class="fixed top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-1.5 sm:gap-2">
+    <button id="btn-play-pause" class="btn-ui rounded-xl p-2.5 sm:px-3 sm:py-2 text-xs font-semibold flex items-center gap-1.5 shadow-lg" title="Animation Start / Pause (Leertaste)">
+      <svg id="icon-pause" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <svg id="icon-play" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <span id="label-play-pause" class="hidden sm:inline">Pause</span>
+    </button>
+
+    <button id="btn-reset-cam" class="btn-ui rounded-xl p-2.5 sm:px-3 sm:py-2 text-xs font-semibold flex items-center gap-1.5 shadow-lg" title="Kamera &amp; Zeit zurücksetzen">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+      </svg>
+      <span class="hidden sm:inline">Reset</span>
+    </button>
+
+    <button id="btn-theme" class="btn-ui rounded-xl p-2.5 text-xs font-semibold shadow-lg" title="Farbschema wechseln (Deep Space / Labor / Cyber)">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+      </svg>
+    </button>
+
+    <button id="btn-fullscreen" class="btn-ui rounded-xl p-2.5 text-xs font-semibold shadow-lg" title="Vollbild umschalten">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+      </svg>
+    </button>
+
+    <button id="btn-toggle-panel" class="btn-ui rounded-xl p-2.5 sm:px-3 sm:py-2 text-xs font-semibold flex items-center gap-1.5 shadow-lg" title="Steuerung ein-/ausklappen">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+      </svg>
+      <span class="hidden sm:inline">Steuerung</span>
+    </button>
+  </div>
+
+  <!-- Einklappbares Steuerungs-Panel -->
+  <aside id="control-panel" class="glass-panel fixed bottom-3 left-3 right-3 sm:left-auto sm:top-16 sm:bottom-4 sm:right-4 sm:w-96 z-20 rounded-2xl flex flex-col max-h-[62vh] sm:max-h-[calc(100vh-5rem)] overflow-hidden">
+    <!-- Panel Header -->
+    <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--panel-border);">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Parameter &amp; Geometrie</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="theme-badge" class="text-[10px] px-2 py-0.5 rounded-full font-medium stat-card">Deep Space</span>
+        <button id="btn-close-panel" class="p-1 rounded-lg hover:bg-white/10 transition" title="Panel einklappen">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollbarer Inhalt -->
+    <div class="panel-scroll overflow-y-auto p-4 space-y-4 text-xs">
+
+      <!-- Sektion 1: Gekoppelte Relativistische Parameter (Beta <-> Alpha) -->
+      <div class="stat-card rounded-xl p-3.5 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-xs">Kinematik &amp; Bugwinkel &alpha;</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-md font-medium" style="background: var(--accent-soft); color: var(--accent);">Synchronisiert</span>
+        </div>
+
+        <!-- Geschwindigkeit beta = v/c -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label for="slider-beta" class="font-medium">Geschwindigkeit <span class="mono">&beta; = v / c</span></label>
+            <span id="val-beta" class="mono font-bold text-sm" style="color: var(--accent);">0.6000</span>
+          </div>
+          <input id="slider-beta" type="range" min="0" max="0.9999" step="0.0001" value="0.6000" />
+        </div>
+
+        <!-- Bugwinkel alpha in Grad -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label for="slider-alpha" class="font-medium">Bugwinkel <span class="mono">&alpha; = arcsin(&beta;)</span></label>
+            <span id="val-alpha" class="mono font-bold text-sm" style="color: var(--alpha-color);">36.87&deg;</span>
+          </div>
+          <input id="slider-alpha" class="alpha-slider" type="range" min="0" max="89.20" step="0.001" value="36.87" />
+        </div>
+
+        <!-- Live-Telemetrie-Grid -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div class="rounded-lg p-2 border" style="border-color: var(--panel-border); background: rgba(0,0,0,0.15);">
+            <div class="text-[10px]" style="color: var(--text-secondary);">Lorentzfaktor &gamma;</div>
+            <div id="stat-gamma" class="mono font-bold text-sm mt-0.5" style="color: var(--accent);">1.2500</div>
+          </div>
+          <div class="rounded-lg p-2 border" style="border-color: var(--panel-border); background: rgba(0,0,0,0.15);">
+            <div class="text-[10px]" style="color: var(--text-secondary);">cos(&alpha;) = 1 / &gamma;</div>
+            <div id="stat-cos" class="mono font-bold text-sm mt-0.5" style="color: var(--ring-color);">0.8000</div>
+          </div>
+          <div class="rounded-lg p-2 border" style="border-color: var(--panel-border); background: rgba(0,0,0,0.15);">
+            <div class="text-[10px]" style="color: var(--text-secondary);">tan(&alpha;) = &gamma;&beta; = p/(mc)</div>
+            <div id="stat-tan" class="mono font-bold text-sm mt-0.5">0.7500</div>
+          </div>
+          <div class="rounded-lg p-2 border" style="border-color: var(--panel-border); background: rgba(0,0,0,0.15);">
+            <div class="text-[10px]" style="color: var(--text-secondary);">Wellenlänge vorne / hinten</div>
+            <div id="stat-doppler" class="mono font-semibold text-xs mt-0.5">0.40&lambda; / 1.60&lambda;</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sektion 2: Wellenfronten & Zeit -->
+      <div class="stat-card rounded-xl p-3.5 space-y-3">
+        <span class="font-semibold text-xs block">Wellenausbreitung</span>
+
+        <div class="space-y-1">
+          <div class="flex justify-between">
+            <label for="slider-shells">Anzahl Wellenfronten <span class="mono">N</span></label>
+            <span id="val-shells" class="mono font-semibold">8</span>
+          </div>
+          <input id="slider-shells" type="range" min="3" max="16" step="1" value="8" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between">
+            <label for="slider-freq">Emissionsintervall <span class="mono">&Delta;t</span></label>
+            <span id="val-freq" class="mono font-semibold">1.20 s</span>
+          </div>
+          <input id="slider-freq" type="range" min="0.6" max="2.4" step="0.1" value="1.2" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between">
+            <label for="slider-speed">Simulationsgeschwindigkeit</label>
+            <span id="val-speed" class="mono font-semibold">1.00&times;</span>
+          </div>
+          <input id="slider-speed" type="range" min="0.1" max="2.5" step="0.1" value="1.0" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between">
+            <label for="slider-ref-k">Referenz-Front für Dreieck <span class="mono">k</span></label>
+            <span id="val-ref-k" class="mono font-semibold">4</span>
+          </div>
+          <input id="slider-ref-k" type="range" min="1" max="8" step="1" value="4" />
+        </div>
+      </div>
+
+      <!-- Sektion 3: 3D-Elemente Sichtbarkeit -->
+      <div class="stat-card rounded-xl p-3.5 space-y-2.5">
+        <span class="font-semibold text-xs block mb-1">3D-Elemente &amp; Projektionen</span>
+
+        <label class="flex items-center justify-between cursor-pointer py-1">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+            <span>3D-Wellenfronten (Kugelschalen)</span>
+          </span>
+          <input id="chk-shells" type="checkbox" checked class="w-4 h-4 accent-sky-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-1">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span>Transversaler Ring (<span class="mono">r<sub>&perp;</sub> = R<sub>k</sub> cos &alpha;</span>)</span>
+          </span>
+          <input id="chk-ring" type="checkbox" checked class="w-4 h-4 accent-emerald-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-1">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span>Bugwinkel-Dreieck &amp; Winkelbogen <span class="mono">&alpha;</span></span>
+          </span>
+          <input id="chk-triangle" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-1">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-300/60"></span>
+            <span>3D-Bugkegel-Mantel (Doppelkegel)</span>
+          </span>
+          <input id="chk-cone" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-1">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+            <span>Äquiphasen-Ellipsoid (Lorentz-Kontraktion)</span>
+          </span>
+          <input id="chk-ellipsoid" type="checkbox" checked class="w-4 h-4 accent-purple-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-1">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span>Raumzeit-Gitter &amp; Achsen</span>
+          </span>
+          <input id="chk-grid" type="checkbox" checked class="w-4 h-4 accent-sky-400 rounded cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- Sektion 4: Presets & JSON Export/Import -->
+      <div class="stat-card rounded-xl p-3.5 space-y-2.5">
+        <span class="font-semibold text-xs block">Schnellwahl &amp; Parameter-JSON</span>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-preset="0" class="preset-btn py-1.5 px-2 rounded-lg border text-[11px] font-medium hover:border-sky-400 transition" style="border-color: var(--panel-border);">
+            Ruhe (&beta;=0)
+          </button>
+          <button data-preset="0.6" class="preset-btn py-1.5 px-2 rounded-lg border text-[11px] font-medium hover:border-sky-400 transition" style="border-color: var(--panel-border);">
+            &alpha;=36.9&deg; (&gamma;=1.25)
+          </button>
+          <button data-preset="0.866" class="preset-btn py-1.5 px-2 rounded-lg border text-[11px] font-medium hover:border-sky-400 transition" style="border-color: var(--panel-border);">
+            &alpha;=60&deg; (&gamma;=2.0)
+          </button>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button id="btn-export-json" class="flex-1 py-2 px-3 rounded-lg font-semibold text-[11px] flex items-center justify-center gap-1.5 transition" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--panel-border);">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            JSON Export
+          </button>
+          <label class="flex-1 py-2 px-3 rounded-lg font-semibold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer transition border" style="border-color: var(--panel-border);">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            JSON Import
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Geometrie-Legende -->
+      <div class="text-[11px] leading-relaxed px-1 pb-1" style="color: var(--text-secondary);">
+        <strong style="color: var(--text-primary);">3D-Steuerung:</strong> Ziehen = Rotieren &middot; Mausrad/Pinch = Zoom &middot; Rechtsklick/2-Finger = Verschieben.
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Benachrichtigung -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-medium shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 glass-panel">
+    Gespeichert
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // --- 1. Prüfe Three.js Verfügbarkeit ---
+      if (typeof THREE === "undefined") {
+        const banner = document.getElementById("fallback-banner");
+        if (banner) banner.classList.remove("hidden");
+        return;
+      }
+
+      // --- 2. Simulations-Zustand ---
+      const state = {
+        beta: 0.60,          // v / c in [0, 0.9999]
+        alphaDeg: 36.87,     // arcsin(beta) in Grad
+        c: 2.2,              // Normierte Lichtgeschwindigkeit in 3D-Einheiten/s
+        numShells: 8,        // Anzahl N der Wellenfronten
+        dt: 1.2,             // Emissionsintervall in Sekunden
+        simSpeed: 1.0,       // Zeit-Multiplikator
+        refK: 4,             // Index k der Wellenfront für das Bugwinkel-Dreieck
+        paused: false,
+        simTime: 0.0,        // Laufende Simulationszeit t
+        themeIndex: 0,       // 0: space, 1: lab, 2: cyber
+        showShells: true,
+        showRing: true,
+        showTriangle: true,
+        showCone: true,
+        showEllipsoid: true,
+        showGrid: true
+      };
+
+      const themes = [
+        {
+          id: "space",
+          name: "Deep Space",
+          bg: 0x070b14,
+          fog: 0x070b14,
+          gridMain: 0x1e293b,
+          gridSub: 0x0f172a,
+          shellColor: 0x38bdf8,
+          shellFrontColor: 0x0ea5e9,
+          ringColor: 0x10b981,
+          triangleColor: 0xf59e0b,
+          hypotenuseColor: 0xfbbf24,
+          ellipsoidColor: 0xc084fc,
+          sourceColor: 0xffffff,
+          axisColor: 0x475569
+        },
+        {
+          id: "lab",
+          name: "Helles Labor",
+          bg: 0xf1f5f9,
+          fog: 0xf1f5f9,
+          gridMain: 0xcbd5e1,
+          gridSub: 0xe2e8f0,
+          shellColor: 0x0284c7,
+          shellFrontColor: 0x0369a1,
+          ringColor: 0x059669,
+          triangleColor: 0xd97706,
+          hypotenuseColor: 0xb45309,
+          ellipsoidColor: 0x7e22ce,
+          sourceColor: 0x0f172a,
+          axisColor: 0x64748b
+        },
+        {
+          id: "cyber",
+          name: "Cyber Kontrast",
+          bg: 0x050505,
+          fog: 0x050505,
+          gridMain: 0x113328,
+          gridSub: 0x081a14,
+          shellColor: 0x00d9ff,
+          shellFrontColor: 0x00ffaa,
+          ringColor: 0x00ffaa,
+          triangleColor: 0xffbe0b,
+          hypotenuseColor: 0xffd166,
+          ellipsoidColor: 0xff007f,
+          sourceColor: 0xffffff,
+          axisColor: 0x2a5c4a
+        }
+      ];
+
+      // --- 3. DOM Referenzen ---
+      const container = document.getElementById("canvas-container");
+      const sliderBeta = document.getElementById("slider-beta");
+      const sliderAlpha = document.getElementById("slider-alpha");
+      const sliderShells = document.getElementById("slider-shells");
+      const sliderFreq = document.getElementById("slider-freq");
+      const sliderSpeed = document.getElementById("slider-speed");
+      const sliderRefK = document.getElementById("slider-ref-k");
+
+      const valBeta = document.getElementById("val-beta");
+      const valAlpha = document.getElementById("val-alpha");
+      const valShells = document.getElementById("val-shells");
+      const valFreq = document.getElementById("val-freq");
+      const valSpeed = document.getElementById("val-speed");
+      const valRefK = document.getElementById("val-ref-k");
+
+      const statGamma = document.getElementById("stat-gamma");
+      const statCos = document.getElementById("stat-cos");
+      const statTan = document.getElementById("stat-tan");
+      const statDoppler = document.getElementById("stat-doppler");
+
+      const hudBeta = document.getElementById("hud-beta");
+      const hudAlpha = document.getElementById("hud-alpha");
+      const hudCos = document.getElementById("hud-cos");
+      const hudGamma = document.getElementById("hud-gamma");
+
+      // --- 4. Three.js Szene, Kamera, Renderer & Controls ---
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(themes[0].bg);
+      scene.fog = new THREE.FogExp2(themes[0].fog, 0.014);
+
+      const camera = new THREE.PerspectiveCamera(
+        48,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        250
+      );
+      const defaultCamOffset = new THREE.Vector3(2.5, 9.5, 17.5);
+      camera.position.copy(defaultCamOffset);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 3;
+      controls.maxDistance = 65;
+
+      // Beleuchtung für 3D-Kugeln, Quelle und Kegel
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight.position.set(12, 20, 15);
+      scene.add(dirLight);
+
+      // --- 5. 3D-Gruppen & Geometrie-Objekte ---
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      // Gitter & Bewegungsachse (bewegt sich im Takt mit, sodass endloses Gleiten entsteht)
+      const gridGroup = new THREE.Group();
+      worldGroup.add(gridGroup);
+
+      let gridHelper = new THREE.GridHelper(80, 40, themes[0].gridMain, themes[0].gridSub);
+      gridHelper.position.y = -0.02;
+      gridGroup.add(gridHelper);
+
+      // Haupt-Bewegungsachse (x-Achse)
+      const axisGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-120, 0, 0),
+        new THREE.Vector3(120, 0, 0)
+      ]);
+      const axisMat = new THREE.LineBasicMaterial({ color: themes[0].axisColor, transparent: true, opacity: 0.65 });
+      const xAxisLine = new THREE.Line(axisGeo, axisMat);
+      gridGroup.add(xAxisLine);
+
+      // Wellenfronten-Pool (Kugelschalen + Äquator-Ringe für klare Lesbarkeit)
+      const shellsGroup = new THREE.Group();
+      worldGroup.add(shellsGroup);
+
+      const sharedSphereGeo = new THREE.SphereGeometry(1, 36, 24);
+      const sharedEquatorPoints = [];
+      for (let i = 0; i <= 96; i++) {
+        const theta = (i / 96) * Math.PI * 2;
+        sharedEquatorPoints.push(new THREE.Vector3(Math.cos(theta), 0, Math.sin(theta)));
+      }
+      const sharedEquatorGeo = new THREE.BufferGeometry().setFromPoints(sharedEquatorPoints);
+
+      const shellPool = [];
+      const MAX_SHELLS = 16;
+
+      for (let i = 0; i < MAX_SHELLS; i++) {
+        const holder = new THREE.Group();
+
+        const meshMat = new THREE.MeshPhongMaterial({
+          color: themes[0].shellColor,
+          transparent: true,
+          opacity: 0.11,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          shininess: 60
+        });
+        const sphereMesh = new THREE.Mesh(sharedSphereGeo, meshMat);
+        holder.add(sphereMesh);
+
+        const lineMat = new THREE.LineBasicMaterial({
+          color: themes[0].shellColor,
+          transparent: true,
+          opacity: 0.55
+        });
+        const equatorLine = new THREE.Line(sharedEquatorGeo, lineMat);
+        holder.add(equatorLine);
+
+        shellsGroup.add(holder);
+        shellPool.push({ holder, sphereMesh, meshMat, equatorLine, lineMat });
+      }
+
+      // Emissionspunkt-Marker r_k
+      const emitMarkerGeo = new THREE.SphereGeometry(0.14, 16, 16);
+      const emitMarkerMat = new THREE.MeshBasicMaterial({ color: themes[0].triangleColor });
+      const emitMarker = new THREE.Mesh(emitMarkerGeo, emitMarkerMat);
+      worldGroup.add(emitMarker);
+
+      // Aktuelle Quellenposition r_Q(t)
+      const sourceGroup = new THREE.Group();
+      worldGroup.add(sourceGroup);
+
+      const sourceCore = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 24, 24),
+        new THREE.MeshBasicMaterial({ color: themes[0].sourceColor })
+      );
+      sourceGroup.add(sourceCore);
+
+      const sourceHalo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 24, 24),
+        new THREE.MeshBasicMaterial({
+          color: themes[0].accent || 0x38bdf8,
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false
+        })
+      );
+      sourceGroup.add(sourceHalo);
+
+      // Geschwindigkeitsvektor-Pfeil an der Quelle
+      const velArrow = new THREE.ArrowHelper(
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(0, 0, 0),
+        1.5,
+        themes[0].triangleColor,
+        0.35,
+        0.2
+      );
+      sourceGroup.add(velArrow);
+
+      // --- Transversaler Ring (Schnittkreis bei x = v*t mit Radius r_perp = R_k * cos(alpha)) ---
+      const ringGroup = new THREE.Group();
+      worldGroup.add(ringGroup);
+
+      const torusPoints = [];
+      for (let i = 0; i <= 128; i++) {
+        const phi = (i / 128) * Math.PI * 2;
+        torusPoints.push(new THREE.Vector3(0, Math.cos(phi), Math.sin(phi)));
+      }
+      const transRingGeo = new THREE.BufferGeometry().setFromPoints(torusPoints);
+      const transRingMat = new THREE.LineBasicMaterial({
+        color: themes[0].ringColor,
+        linewidth: 2
+      });
+      const transRingLine = new THREE.Line(transRingGeo, transRingMat);
+      ringGroup.add(transRingLine);
+
+      // Zusätzlicher 3D-Torus für bessere Sichtbarkeit des transversalen Rings
+      const transTorusMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(1, 0.018, 12, 96),
+        new THREE.MeshBasicMaterial({ color: themes[0].ringColor, transparent: true, opacity: 0.85 })
+      );
+      transTorusMesh.rotation.y = Math.PI / 2;
+      ringGroup.add(transTorusMesh);
+
+      // --- Bugwinkel-Dreieck (r_k -> r_Q -> P_alpha -> r_k) & Winkelbogen ---
+      const triangleGroup = new THREE.Group();
+      worldGroup.add(triangleGroup);
+
+      // 3 Seitenlinien des rechtwinkligen Dreiecks
+      const triFillGeo = new THREE.BufferGeometry();
+      triFillGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3));
+      const triFillMat = new THREE.MeshBasicMaterial({
+        color: themes[0].triangleColor,
+        transparent: true,
+        opacity: 0.16,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const triFillMesh = new THREE.Mesh(triFillGeo, triFillMat);
+      triangleGroup.add(triFillMesh);
+
+      // Hilfsfunktion zur Positionierung einer dicken 3D-Zylinderlinie zwischen zwei Punkten
+      function setCylinderBetween(mesh, pA, pB, radius) {
+        const dir = new THREE.Vector3().subVectors(pB, pA);
+        const len = dir.length();
+        if (len < 1e-4) {
+          mesh.visible = false;
+          return;
+        }
+        mesh.visible = true;
+        mesh.position.copy(pA).addScaledVector(dir, 0.5);
+        mesh.scale.set(radius, len, radius);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      }
+
+      // Stärkere 3D-Röhre für die Hypotenuse (c * tau)
+      const HYPOTENUSE_RADIUS = 0.042;
+      const hypMat = new THREE.MeshBasicMaterial({ color: themes[0].hypotenuseColor });
+      const hypMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16, 1), hypMat);
+      triangleGroup.add(hypMesh);
+
+      // Quellenweg (v * tau) – bleibt dezent als dünne Linie
+      const pathLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: themes[0].triangleColor })
+      );
+      triangleGroup.add(pathLine);
+
+      // Transversale Kathete (c * tau * cos(alpha)) – bleibt dezent als dünne Linie
+      const perpLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: themes[0].ringColor })
+      );
+      triangleGroup.add(perpLine);
+
+      // Punkt P_alpha auf der Wellenfront
+      const pAlphaMarker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 16, 16),
+        new THREE.MeshBasicMaterial({ color: themes[0].ringColor })
+      );
+      triangleGroup.add(pAlphaMarker);
+
+      // Winkelbogen-Sektorfläche und stärkerer 3D-Röhrenbogen für Bugwinkel alpha
+      const ARC_SEGMENTS = 32;
+      const ALPHA_ARC_TUBE_RADIUS = 0.036;
+      const arcPositions = new Float32Array((ARC_SEGMENTS + 2) * 3);
+      const arcGeo = new THREE.BufferGeometry();
+      arcGeo.setAttribute("position", new THREE.BufferAttribute(arcPositions, 3));
+      const arcMat = new THREE.MeshBasicMaterial({
+        color: themes[0].triangleColor,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const alphaArcMesh = new THREE.Mesh(arcGeo, arcMat);
+      triangleGroup.add(alphaArcMesh);
+
+      // Stärkerer 3D-Bogenrand (Torus-Ausschnitt) für Winkel Alpha
+      const alphaArcRimMat = new THREE.MeshBasicMaterial({ color: themes[0].triangleColor });
+      let alphaArcRimMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(1, ALPHA_ARC_TUBE_RADIUS, 12, ARC_SEGMENTS, 0.5),
+        alphaArcRimMat
+      );
+      let lastArcAngleKey = -1;
+      triangleGroup.add(alphaArcRimMesh);
+
+      // Rechter-Winkel-Marker bei r_Q(t)
+      const rightAngleGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(),
+        new THREE.Vector3(),
+        new THREE.Vector3()
+      ]);
+      const rightAngleLine = new THREE.Line(
+        rightAngleGeo,
+        new THREE.LineBasicMaterial({ color: themes[0].ringColor, transparent: true, opacity: 0.9 })
+      );
+      triangleGroup.add(rightAngleLine);
+
+      // --- 3D-Bugkegel-Mantel (verbindet Emissionspunkt r_k mit dem transversalen Ring) ---
+      const coneGeo = new THREE.ConeGeometry(1, 1, 48, 1, true);
+      // Spitze des Cones in Three.js ist standardmäßig bei +Y, Basis bei -Y -> rotieren auf X-Achse
+      coneGeo.rotateZ(Math.PI / 2);
+      const coneMat = new THREE.MeshBasicMaterial({
+        color: themes[0].triangleColor,
+        transparent: true,
+        opacity: 0.08,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        wireframe: false
+      });
+      const bugConeMesh = new THREE.Mesh(coneGeo, coneMat);
+      worldGroup.add(bugConeMesh);
+
+      // --- Äquiphasen-Ellipsoid: gamma^2 * (x - v*t)^2 + y^2 + z^2 = R_0^2 ---
+      // Halbachse in x: R_0 / gamma = R_0 * cos(alpha), Halbachsen in y, z: R_0
+      const ellipsoidGroup = new THREE.Group();
+      worldGroup.add(ellipsoidGroup);
+
+      const ellipsoidGeo = new THREE.SphereGeometry(1, 36, 24);
+      const ellipsoidMat = new THREE.MeshBasicMaterial({
+        color: themes[0].ellipsoidColor,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.24
+      });
+      const ellipsoidMesh = new THREE.Mesh(ellipsoidGeo, ellipsoidMat);
+      ellipsoidGroup.add(ellipsoidMesh);
+
+      // --- 6. Synchronisation Beta <-> Alpha & UI-Update ---
+      function setFromBeta(newBeta) {
+        const clampedBeta = Math.max(0, Math.min(0.9999, newBeta));
+        const alphaRad = Math.asin(clampedBeta);
+        state.beta = clampedBeta;
+        state.alphaDeg = (alphaRad * 180) / Math.PI;
+        syncControlsAndStats();
+      }
+
+      function setFromAlphaDeg(newAlphaDeg) {
+        const maxDeg = (Math.asin(0.9999) * 180) / Math.PI;
+        const clampedDeg = Math.max(0, Math.min(maxDeg, newAlphaDeg));
+        const alphaRad = (clampedDeg * Math.PI) / 180;
+        state.alphaDeg = clampedDeg;
+        state.beta = Math.sin(alphaRad);
+        syncControlsAndStats();
+      }
+
+      function syncControlsAndStats() {
+        const beta = state.beta;
+        const alphaRad = (state.alphaDeg * Math.PI) / 180;
+        const cosAlpha = Math.cos(alphaRad);
+        const gamma = 1 / cosAlpha;
+        const tanAlpha = Math.tan(alphaRad);
+
+        // Slider synchronisieren
+        sliderBeta.value = beta.toFixed(3);
+        sliderAlpha.value = state.alphaDeg.toFixed(2);
+
+        valBeta.textContent = beta.toFixed(3);
+        valAlpha.textContent = state.alphaDeg.toFixed(2) + "°";
+
+        // Telemetrie-Werte
+        statGamma.textContent = gamma.toFixed(4);
+        statCos.textContent = cosAlpha.toFixed(4);
+        statTan.textContent = tanAlpha.toFixed(4);
+
+        const lambdaFront = (1 - beta).toFixed(2);
+        const lambdaBack = (1 + beta).toFixed(2);
+        statDoppler.textContent = `${lambdaFront}λ / ${lambdaBack}λ`;
+
+        // HUD aktualisieren
+        hudBeta.textContent = beta.toFixed(2);
+        hudAlpha.textContent = state.alphaDeg.toFixed(1) + "°";
+        hudCos.textContent = cosAlpha.toFixed(3);
+        hudGamma.textContent = gamma.toFixed(2);
+
+        // Ref-K Slider Maximalwert an numShells koppeln
+        sliderRefK.max = state.numShells;
+        if (state.refK > state.numShells) {
+          state.refK = state.numShells;
+          sliderRefK.value = state.refK;
+        }
+        valRefK.textContent = state.refK;
+      }
+
+      // --- 7. Theme-Umschaltung ---
+      function applyTheme(idx) {
+        state.themeIndex = idx % themes.length;
+        const t = themes[state.themeIndex];
+        document.documentElement.setAttribute("data-theme", t.id);
+        document.getElementById("theme-badge").textContent = t.name;
+
+        scene.background.setHex(t.bg);
+        scene.fog.color.setHex(t.fog);
+
+        gridGroup.remove(gridHelper);
+        gridHelper = new THREE.GridHelper(80, 40, t.gridMain, t.gridSub);
+        gridHelper.position.y = -0.02;
+        gridGroup.add(gridHelper);
+
+        axisMat.color.setHex(t.axisColor);
+        sourceCore.material.color.setHex(t.sourceColor);
+        emitMarkerMat.color.setHex(t.triangleColor);
+
+        transRingMat.color.setHex(t.ringColor);
+        transTorusMesh.material.color.setHex(t.ringColor);
+        pAlphaMarker.material.color.setHex(t.ringColor);
+        perpLine.material.color.setHex(t.ringColor);
+        rightAngleLine.material.color.setHex(t.ringColor);
+
+        triFillMat.color.setHex(t.triangleColor);
+        pathLine.material.color.setHex(t.triangleColor);
+        hypMat.color.setHex(t.hypotenuseColor);
+        arcMat.color.setHex(t.triangleColor);
+        alphaArcRimMat.color.setHex(t.triangleColor);
+        coneMat.color.setHex(t.triangleColor);
+        ellipsoidMat.color.setHex(t.ellipsoidColor);
+
+        shellPool.forEach((s, index) => {
+          const c = index % 2 === 0 ? t.shellColor : t.shellFrontColor;
+          s.meshMat.color.setHex(c);
+          s.lineMat.color.setHex(c);
+        });
+      }
+
+      // --- 8. 3D-Szene pro Frame aktualisieren ---
+      let prevCameraTargetX = 0;
+
+      function updateSimulation(deltaSeconds) {
+        if (!state.paused) {
+          state.simTime += deltaSeconds * state.simSpeed;
+        }
+
+        const c = state.c;
+        const v = state.beta * c;
+        const alphaRad = (state.alphaDeg * Math.PI) / 180;
+        const cosAlpha = Math.cos(alphaRad);
+        const gamma = 1 / cosAlpha;
+
+        // Kontinuierlicher Emissions-Zyklus: Phase phi in [0, 1)
+        const dt = state.dt;
+        const phaseFrac = (state.simTime % dt) / dt; // 0..1 innerhalb eines Emissionsintervalls
+
+        // Aktuelle Quellenposition r_Q(t) = (v * t, 0, 0)
+        const xQ = v * state.simTime;
+        sourceGroup.position.set(xQ, 0, 0);
+
+        // Kamera verfolgt weich die bewegte Quelle entlang x, damit sie im Bild bleibt
+        const dxCam = xQ - prevCameraTargetX;
+        camera.position.x += dxCam;
+        controls.target.x += dxCam;
+        prevCameraTargetX = xQ;
+
+        // Gitter im 2-Einheiten-Raster mitführen (optisch unendliche Bewegung)
+        gridHelper.position.x = Math.floor(xQ / 2) * 2;
+        xAxisLine.position.x = xQ;
+
+        // Geschwindigkeitsvektor-Pfeil anpassen
+        if (state.beta > 0.01) {
+          velArrow.visible = true;
+          velArrow.setLength(0.7 + state.beta * 2.2, 0.35, 0.2);
+        } else {
+          velArrow.visible = false;
+        }
+
+        // --- Wellenfronten k = 1 .. N aktualisieren ---
+        // Wir lassen die Schalen kontinuierlich von k - 1 + phaseFrac nach außen wachsen
+        const N = state.numShells;
+        shellsGroup.visible = state.showShells;
+
+        for (let i = 0; i < MAX_SHELLS; i++) {
+          const item = shellPool[i];
+          if (i >= N || !state.showShells) {
+            item.holder.visible = false;
+            continue;
+          }
+
+          item.holder.visible = true;
+          // Alter der i-ten Front: tau_i = (i + phaseFrac) * dt
+          const tau = (i + phaseFrac) * dt;
+          const xEmit = xQ - v * tau;
+          const radius = c * tau;
+
+          item.holder.position.set(xEmit, 0, 0);
+          item.holder.scale.set(radius, radius, radius);
+
+          // Äußere Schalen sanft ausblenden
+          const fade = Math.max(0.05, 1 - (i + phaseFrac) / (N + 0.5));
+          item.meshMat.opacity = 0.13 * fade;
+          item.lineMat.opacity = 0.65 * fade;
+        }
+
+        // --- Referenz-Wellenfront für Bugwinkel-Dreieck & Transversalen Ring ---
+        // Wähle eine stabile Referenz-Front mit fester Laufzeit tau_ref = refK * dt
+        // (so bleibt das geometrische Dreieck ruhig ablesbar, während die Wellenfronten hindurchlaufen!)
+        const tauRef = state.refK * dt;
+        const R_ref = c * tauRef;
+        const d_ref = v * tauRef;          // Quellenweg v * tau
+        const r_perp = R_ref * cosAlpha;   // Transversaler Radius c * tau * cos(alpha) = R_ref / gamma
+        const xEmitRef = xQ - d_ref;
+
+        // Emissionspunkt r_k markieren
+        emitMarker.position.set(xEmitRef, 0, 0);
+        emitMarker.visible = state.showTriangle || state.showCone;
+
+        // Transversaler Ring am aktuellen Ort der Quelle x = v*t
+        ringGroup.visible = state.showRing;
+        ringGroup.position.set(xQ, 0, 0);
+        ringGroup.scale.set(1, r_perp, r_perp);
+
+        // Bugwinkel-Dreieck (in der x-y-Ebene nach oben: P_alpha = (xQ, r_perp, 0))
+        triangleGroup.visible = state.showTriangle;
+        if (state.showTriangle) {
+          const pEmit = new THREE.Vector3(xEmitRef, 0, 0);
+          const pSrc = new THREE.Vector3(xQ, 0, 0);
+          const pTop = new THREE.Vector3(xQ, r_perp, 0);
+          // Kanten: Hypotenuse als kräftige 3D-Röhre, Katheten als feine Linien
+          setCylinderBetween(hypMesh, pEmit, pTop, HYPOTENUSE_RADIUS);
+          pathLine.geometry.setFromPoints([pEmit, pSrc]);
+          perpLine.geometry.setFromPoints([pSrc, pTop]);
+          pAlphaMarker.position.copy(pTop);
+
+          // Rechter-Winkel-Marker bei pSrc (xQ, 0, 0)
+          const boxSize = Math.min(0.45, r_perp * 0.18, d_ref * 0.35);
+          if (boxSize > 0.04) {
+            rightAngleLine.visible = true;
+            rightAngleLine.geometry.setFromPoints([
+              new THREE.Vector3(xQ - boxSize, 0, 0),
+              new THREE.Vector3(xQ - boxSize, boxSize, 0),
+              new THREE.Vector3(xQ, boxSize, 0)
+            ]);
+          } else {
+            rightAngleLine.visible = false;
+          }
+
+          // Winkelbogen für Bugwinkel alpha am Scheitelpunkt pTop (zwischen Transversale (0,-1,0) und Hypotenuse)
+          const arcPos = arcGeo.attributes.position.array;
+          const arcRadius = Math.min(1.6, R_ref * 0.32);
+          arcPos[0] = pTop.x;
+          arcPos[1] = pTop.y;
+          arcPos[2] = pTop.z;
+
+          for (let s = 0; s <= ARC_SEGMENTS; s++) {
+            const frac = s / ARC_SEGMENTS;
+            const ang = frac * alphaRad; // 0 bis alpha
+            const vx = pTop.x - Math.sin(ang) * arcRadius;
+            const vy = pTop.y - Math.cos(ang) * arcRadius;
+            const idx = (s + 1) * 3;
+            arcPos[idx] = vx;
+            arcPos[idx + 1] = vy;
+            arcPos[idx + 2] = 0;
+          }
+          arcGeo.attributes.position.needsUpdate = true;
+
+          const showArc = alphaRad > 0.02;
+          alphaArcMesh.visible = showArc;
+          alphaArcRimMesh.visible = showArc;
+
+          if (showArc) {
+            const angleKey = Math.round(alphaRad * 10000);
+            if (angleKey !== lastArcAngleKey) {
+              lastArcAngleKey = angleKey;
+              alphaArcRimMesh.geometry.dispose();
+              // Torus startet bei +X (0 rad) gegen den Uhrzeigersinn; wir drehen ihn so, dass er bei -Y (-PI/2) beginnt und nach links (-X, -PI/2 - alphaRad) läuft
+              alphaArcRimMesh.geometry = new THREE.TorusGeometry(
+                arcRadius,
+                ALPHA_ARC_TUBE_RADIUS,
+                12,
+                ARC_SEGMENTS,
+                alphaRad
+              );
+              alphaArcRimMesh.rotation.z = -Math.PI / 2 - alphaRad;
+            }
+            alphaArcRimMesh.position.copy(pTop);
+          }
+        }
+
+        // 3D-Bugkegel-Mantel (Spitze bei xEmitRef, Basis bei xQ mit Radius r_perp)
+        bugConeMesh.visible = state.showCone && d_ref > 0.08;
+        if (bugConeMesh.visible) {
+          bugConeMesh.position.set(xEmitRef + d_ref * 0.5, 0, 0);
+          bugConeMesh.scale.set(r_perp, d_ref, r_perp);
+        }
+
+        // Äquiphasen-Ellipsoid: gamma^2 * (x - v*t)^2 + y^2 + z^2 = R_0^2
+        // Achse in x ist verkürzt um cos(alpha) = 1/gamma
+        ellipsoidGroup.visible = state.showEllipsoid;
+        if (state.showEllipsoid) {
+          const R0 = R_ref;
+          ellipsoidMesh.position.set(xQ, 0, 0);
+          ellipsoidMesh.scale.set(R0 * cosAlpha, R0, R0);
+        }
+
+        gridGroup.visible = state.showGrid;
+      }
+
+      // --- 9. Event-Listener & Interaktion ---
+      sliderBeta.addEventListener("input", (e) => {
+        setFromBeta(parseFloat(e.target.value));
+      });
+
+      sliderAlpha.addEventListener("input", (e) => {
+        setFromAlphaDeg(parseFloat(e.target.value));
+      });
+
+      sliderShells.addEventListener("input", (e) => {
+        state.numShells = parseInt(e.target.value, 10);
+        valShells.textContent = state.numShells;
+        syncControlsAndStats();
+      });
+
+      sliderFreq.addEventListener("input", (e) => {
+        state.dt = parseFloat(e.target.value);
+        valFreq.textContent = state.dt.toFixed(2) + " s";
+      });
+
+      sliderSpeed.addEventListener("input", (e) => {
+        state.simSpeed = parseFloat(e.target.value);
+        valSpeed.textContent = state.simSpeed.toFixed(2) + "×";
+      });
+
+      sliderRefK.addEventListener("input", (e) => {
+        state.refK = parseInt(e.target.value, 10);
+        valRefK.textContent = state.refK;
+      });
+
+      // Sichtbarkeits-Checkboxen
+      document.getElementById("chk-shells").addEventListener("change", (e) => { state.showShells = e.target.checked; });
+      document.getElementById("chk-ring").addEventListener("change", (e) => { state.showRing = e.target.checked; });
+      document.getElementById("chk-triangle").addEventListener("change", (e) => { state.showTriangle = e.target.checked; });
+      document.getElementById("chk-cone").addEventListener("change", (e) => { state.showCone = e.target.checked; });
+      document.getElementById("chk-ellipsoid").addEventListener("change", (e) => { state.showEllipsoid = e.target.checked; });
+      document.getElementById("chk-grid").addEventListener("change", (e) => { state.showGrid = e.target.checked; });
+
+      // Presets
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const presetBeta = parseFloat(btn.getAttribute("data-preset"));
+          setFromBeta(presetBeta);
+          showToast(`Preset geladen: β = ${presetBeta.toFixed(3)}`);
+        });
+      });
+
+      // Play / Pause
+      const btnPlayPause = document.getElementById("btn-play-pause");
+      const iconPause = document.getElementById("icon-pause");
+      const iconPlay = document.getElementById("icon-play");
+      const labelPlayPause = document.getElementById("label-play-pause");
+
+      function togglePlayPause() {
+        state.paused = !state.paused;
+        iconPause.classList.toggle("hidden", state.paused);
+        iconPlay.classList.toggle("hidden", !state.paused);
+        labelPlayPause.textContent = state.paused ? "Start" : "Pause";
+      }
+
+      btnPlayPause.addEventListener("click", togglePlayPause);
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && document.activeElement.tagName !== "INPUT") {
+          e.preventDefault();
+          togglePlayPause();
+        }
+      });
+
+      // Kamera & Zeit Reset
+      document.getElementById("btn-reset-cam").addEventListener("click", () => {
+        state.simTime = 0;
+        prevCameraTargetX = 0;
+        controls.target.set(0, 0, 0);
+        camera.position.copy(defaultCamOffset);
+        controls.update();
+        showToast("Ansicht & Zeit zurückgesetzt");
+      });
+
+      // Theme Switcher
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        applyTheme(state.themeIndex + 1);
+        showToast(`Farbschema: ${themes[state.themeIndex].name}`);
+      });
+
+      // Vollbild Toggle
+      document.getElementById("btn-fullscreen").addEventListener("click", () => {
+        try {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {
+              showToast("Vollbild vom Browser/Frame eingeschränkt");
+            });
+          } else {
+            document.exitFullscreen();
+          }
+        } catch (err) {
+          showToast("Vollbild nicht verfügbar");
+        }
+      });
+
+      // Panel Einklappen / Ausklappen
+      const controlPanel = document.getElementById("control-panel");
+      document.getElementById("btn-toggle-panel").addEventListener("click", () => {
+        controlPanel.classList.toggle("panel-collapsed");
+      });
+      document.getElementById("btn-close-panel").addEventListener("click", () => {
+        controlPanel.classList.add("panel-collapsed");
+      });
+
+      // JSON Export
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        const exportData = {
+          theorie: "Wellenraumzeit-Theorie (WRZT)",
+          version: "1.0",
+          parameter: {
+            beta: Number(state.beta.toFixed(5)),
+            bugwinkel_alpha_deg: Number(state.alphaDeg.toFixed(4)),
+            bugwinkel_alpha_rad: Number(((state.alphaDeg * Math.PI) / 180).toFixed(6)),
+            cos_alpha: Number(Math.cos((state.alphaDeg * Math.PI) / 180).toFixed(6)),
+            lorentz_gamma: Number((1 / Math.cos((state.alphaDeg * Math.PI) / 180)).toFixed(6)),
+            anzahl_wellenfronten: state.numShells,
+            emissionsintervall_dt: state.dt,
+            simulationsgeschwindigkeit: state.simSpeed,
+            referenz_front_k: state.refK
+          },
+          sichtbarkeit: {
+            wellenfronten: state.showShells,
+            transversaler_ring: state.showRing,
+            bugwinkel_dreieck: state.showTriangle,
+            bugkegel_mantel: state.showCone,
+            aequiphasen_ellipsoid: state.showEllipsoid,
+            raumzeit_gitter: state.showGrid
+          }
+        };
+
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `wrzt_bugwinkel_alpha_${state.alphaDeg.toFixed(1)}deg.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("WRZT-Parameter als JSON exportiert");
+      });
+
+      // JSON Import
+      document.getElementById("input-import-json").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const p = parsed.parameter || parsed;
+            if (typeof p.beta === "number") {
+              setFromBeta(p.beta);
+            } else if (typeof p.bugwinkel_alpha_deg === "number") {
+              setFromAlphaDeg(p.bugwinkel_alpha_deg);
+            }
+            if (typeof p.anzahl_wellenfronten === "number") {
+              state.numShells = Math.max(3, Math.min(16, Math.round(p.anzahl_wellenfronten)));
+              sliderShells.value = state.numShells;
+              valShells.textContent = state.numShells;
+            }
+            if (typeof p.emissionsintervall_dt === "number") {
+              state.dt = Math.max(0.6, Math.min(2.4, p.emissionsintervall_dt));
+              sliderFreq.value = state.dt;
+              valFreq.textContent = state.dt.toFixed(2) + " s";
+            }
+            if (typeof p.simulationsgeschwindigkeit === "number") {
+              state.simSpeed = Math.max(0.1, Math.min(2.5, p.simulationsgeschwindigkeit));
+              sliderSpeed.value = state.simSpeed;
+              valSpeed.textContent = state.simSpeed.toFixed(2) + "×";
+            }
+            if (typeof p.referenz_front_k === "number") {
+              state.refK = Math.max(1, Math.min(state.numShells, Math.round(p.referenz_front_k)));
+              sliderRefK.value = state.refK;
+            }
+
+            if (parsed.sichtbarkeit) {
+              const s = parsed.sichtbarkeit;
+              if (typeof s.wellenfronten === "boolean") { state.showShells = s.wellenfronten; document.getElementById("chk-shells").checked = s.wellenfronten; }
+              if (typeof s.transversaler_ring === "boolean") { state.showRing = s.transversaler_ring; document.getElementById("chk-ring").checked = s.transversaler_ring; }
+              if (typeof s.bugwinkel_dreieck === "boolean") { state.showTriangle = s.bugwinkel_dreieck; document.getElementById("chk-triangle").checked = s.bugwinkel_dreieck; }
+              if (typeof s.bugkegel_mantel === "boolean") { state.showCone = s.bugkegel_mantel; document.getElementById("chk-cone").checked = s.bugkegel_mantel; }
+              if (typeof s.aequiphasen_ellipsoid === "boolean") { state.showEllipsoid = s.aequiphasen_ellipsoid; document.getElementById("chk-ellipsoid").checked = s.aequiphasen_ellipsoid; }
+              if (typeof s.raumzeit_gitter === "boolean") { state.showGrid = s.raumzeit_gitter; document.getElementById("chk-grid").checked = s.raumzeit_gitter; }
+            }
+
+            syncControlsAndStats();
+            showToast("JSON-Parameter erfolgreich geladen");
+          } catch (err) {
+            showToast("Ungültige JSON-Datei");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      // Toast-Hilfsfunktion
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.remove("opacity-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add("opacity-0");
+        }, 2200);
+      }
+
+      // Responsive Resize
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // --- 10. Start ---
+      let lastTimestamp = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dtSec = Math.min((now - lastTimestamp) / 1000, 0.1);
+        lastTimestamp = now;
+
+        updateSimulation(dtSec);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        syncControlsAndStats();
+        applyTheme(0);
+        lastTimestamp = performance.now();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
