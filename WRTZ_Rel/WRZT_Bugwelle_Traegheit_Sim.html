@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="space">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WRZT 3D – Wellenfronten, Bugwinkel &alpha;, Gleichgewicht &amp; Trägheit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #070b14;
+      --panel-bg: rgba(12, 18, 32, 0.85);
+      --panel-border: rgba(99, 179, 237, 0.24);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --card-bg: rgba(15, 23, 42, 0.74);
+      --slider-track: #1e293b;
+      --alpha-color: #f59e0b;
+      --ring-color: #10b981;
+      --ellipsoid-color: #c084fc;
+      --front-color: #fb7185;
+      --back-color: #38bdf8;
+      --net-color: #34d399;
+      --inertia-color: #fbbf24;
+    }
+
+    html[data-theme="lab"] {
+      --bg-canvas: #f1f5f9;
+      --panel-bg: rgba(255, 255, 255, 0.90);
+      --panel-border: rgba(15, 23, 42, 0.14);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --card-bg: rgba(248, 250, 252, 0.92);
+      --slider-track: #cbd5e1;
+      --alpha-color: #d97706;
+      --ring-color: #059669;
+      --ellipsoid-color: #7e22ce;
+      --front-color: #e11d48;
+      --back-color: #0284c7;
+      --net-color: #059669;
+      --inertia-color: #d97706;
+    }
+
+    html[data-theme="cyber"] {
+      --bg-canvas: #050505;
+      --panel-bg: rgba(10, 10, 14, 0.92);
+      --panel-border: rgba(0, 255, 170, 0.35);
+      --text-primary: #ecfdf5;
+      --text-secondary: #6ee7b7;
+      --accent: #00ffaa;
+      --accent-soft: rgba(0, 255, 170, 0.15);
+      --card-bg: rgba(14, 20, 18, 0.86);
+      --slider-track: #132a22;
+      --alpha-color: #ffbe0b;
+      --ring-color: #00ffaa;
+      --ellipsoid-color: #ff007f;
+      --front-color: #ff4d6d;
+      --back-color: #00d9ff;
+      --net-color: #00ffaa;
+      --inertia-color: #ffbe0b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--slider-track);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-canvas);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"].alpha-slider::-webkit-slider-thumb {
+      background: var(--alpha-color);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+    }
+
+    .panel-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: var(--panel-border);
+      border-radius: 999px;
+    }
+
+    .panel-collapsed {
+      transform: translateX(calc(100% + 1.5rem));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      .panel-collapsed {
+        transform: translateY(calc(100% + 1.5rem));
+      }
+    }
+
+    .btn-ui {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-primary);
+      backdrop-filter: blur(12px);
+      transition: all 0.18s ease;
+    }
+    .btn-ui:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .btn-ui:active {
+      transform: scale(0.96);
+    }
+
+    #scopeCanvas {
+      display: block;
+      width: 100%;
+      height: 128px;
+      border-radius: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Fallback Overlay falls WebGL / Three.js blockiert ist -->
+  <div id="fallback-banner" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-950/90 text-slate-100">
+    <div class="max-w-md p-6 rounded-2xl border border-sky-500/30 bg-slate-900 shadow-2xl text-center space-y-3">
+      <h2 class="text-lg font-bold text-sky-400">3D-Renderer Hinweis</h2>
+      <p id="fallback-msg" class="text-sm text-slate-300 leading-relaxed">
+        Three.js konnte nicht geladen werden oder WebGL ist deaktiviert. Bitte prüfe deine Internetverbindung oder Browser-Einstellungen.
+      </p>
+    </div>
+  </div>
+
+  <!-- Top-Left Header & Live Telemetrie -->
+  <header class="fixed top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-col gap-2 max-w-[calc(100vw-8.5rem)] sm:max-w-lg pointer-events-none">
+    <div class="glass-panel rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 pointer-events-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="status-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">
+            WRZT 3D &middot; Wellenfronten, &alpha;, Gleichgewicht &amp; Trägheit
+          </h1>
+        </div>
+        <span id="status-pill" class="mono text-[10px] px-2 py-0.5 rounded-full font-semibold shrink-0" style="background: rgba(52, 211, 153, 0.16); color: var(--net-color);">
+          &langle;F_res&rangle; = 0
+        </span>
+      </div>
+      <p id="status-subline" class="text-[11px] sm:text-xs mt-1 leading-snug" style="color: var(--text-secondary);">
+        Gleichförmiges Feld (&Delta;&alpha; = 0) &middot; <span class="mono">sin(&alpha;) = v/c</span> &middot; <span class="mono">cos(&alpha;) = 1/&gamma;</span>
+      </p>
+    </div>
+
+    <div class="glass-panel rounded-xl px-3 py-2 pointer-events-auto hidden md:flex flex-wrap items-center gap-2.5 text-xs mono">
+      <div><span style="color: var(--text-secondary);">&beta;=</span><span id="hud-beta" class="font-semibold">0.600</span></div>
+      <span class="opacity-30">|</span>
+      <div><span style="color: var(--alpha-color);">&alpha;=</span><span id="hud-alpha" class="font-semibold">36.87&deg;</span></div>
+      <span class="opacity-30">|</span>
+      <div><span style="color: var(--ring-color);">cos(&alpha;)=</span><span id="hud-cos" class="font-semibold">0.800</span></div>
+      <span class="opacity-30">|</span>
+      <div><span style="color: var(--accent);">&gamma;=</span><span id="hud-gamma" class="font-semibold">1.250</span></div>
+      <span class="opacity-30">|</span>
+      <div><span style="color: var(--inertia-color);">&langle;F_res&rangle;=</span><span id="hud-fnet" class="font-semibold">0.000</span></div>
+    </div>
+  </header>
+
+  <!-- Top-Right Toolbar -->
+  <div class="fixed top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-1.5 sm:gap-2">
+    <button id="btn-play-pause" class="btn-ui rounded-xl p-2.5 sm:px-3 sm:py-2 text-xs font-semibold flex items-center gap-1.5 shadow-lg" title="Animation Start / Pause (Leertaste)">
+      <svg id="icon-pause" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <svg id="icon-play" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <span id="label-play-pause" class="hidden sm:inline">Pause</span>
+    </button>
+
+    <button id="btn-frame-mode" class="btn-ui rounded-xl p-2.5 sm:px-3 sm:py-2 text-xs font-semibold flex items-center gap-1.5 shadow-lg" title="Bezugssystem wechseln: Mitbewegt oder Laborsystem">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+      </svg>
+      <span id="label-frame-mode" class="hidden md:inline">Mitbewegt</span>
+    </button>
+
+    <button id="btn-reset-cam" class="btn-ui rounded-xl p-2.5 sm:px-3 sm:py-2 text-xs font-semibold flex items-center gap-1.5 shadow-lg" title="Kamera &amp; Zeit zurücksetzen">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+      </svg>
+      <span class="hidden sm:inline">Reset</span>
+    </button>
+
+    <button id="btn-theme" class="btn-ui rounded-xl p-2.5 text-xs font-semibold shadow-lg" title="Farbschema wechseln (Deep Space / Helles Labor / Cyber Kontrast)">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+      </svg>
+    </button>
+
+    <button id="btn-fullscreen" class="btn-ui rounded-xl p-2.5 text-xs font-semibold shadow-lg" title="Vollbild umschalten">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+      </svg>
+    </button>
+
+    <button id="btn-toggle-panel" class="btn-ui rounded-xl p-2.5 sm:px-3 sm:py-2 text-xs font-semibold flex items-center gap-1.5 shadow-lg" title="Steuerung ein-/ausklappen">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+      </svg>
+      <span class="hidden sm:inline">Steuerung</span>
+    </button>
+  </div>
+
+  <!-- Einklappbares Steuerungs-Panel -->
+  <aside id="control-panel" class="glass-panel fixed bottom-3 left-3 right-3 sm:left-auto sm:top-16 sm:bottom-4 sm:right-4 sm:w-[25.5rem] z-20 rounded-2xl flex flex-col max-h-[64vh] sm:max-h-[calc(100vh-5rem)] overflow-hidden">
+    <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--panel-border);">
+      <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">WRZT-Steuerung &amp; Dynamik</span>
+      <div class="flex items-center gap-1.5">
+        <span id="theme-badge" class="text-[10px] px-2 py-0.5 rounded-full font-medium stat-card">Deep Space</span>
+        <button id="btn-close-panel" class="p-1 rounded-lg hover:bg-white/10 transition" title="Panel einklappen">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel-scroll overflow-y-auto p-4 space-y-3.5 text-xs">
+
+      <!-- Sektion 1: Synchronisierte Kinematik & Bugwinkel alpha -->
+      <div class="stat-card rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold">Kinematik &amp; Bugwinkel &alpha;</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-md font-medium" style="background: var(--accent-soft); color: var(--accent);">Synchronisiert</span>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between items-center">
+            <label for="slider-beta" class="font-medium">Geschwindigkeit <span class="mono">&beta; = v / c</span></label>
+            <span id="val-beta" class="mono font-bold text-sm" style="color: var(--accent);">0.600</span>
+          </div>
+          <input id="slider-beta" type="range" min="0" max="0.9999" step="0.0001" value="0.6000" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between items-center">
+            <label for="slider-alpha" class="font-medium">Bugwinkel <span class="mono">&alpha; = arcsin(&beta;)</span></label>
+            <span id="val-alpha" class="mono font-bold text-sm" style="color: var(--alpha-color);">36.87&deg;</span>
+          </div>
+          <input id="slider-alpha" class="alpha-slider" type="range" min="0" max="89.20" step="0.001" value="36.87" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <div class="rounded-lg p-2 border" style="border-color: var(--panel-border); background: rgba(0,0,0,0.15);">
+            <div class="text-[10px]" style="color: var(--text-secondary);">Lorentzfaktor &gamma;</div>
+            <div id="stat-gamma" class="mono font-bold text-sm mt-0.5" style="color: var(--accent);">1.2500</div>
+          </div>
+          <div class="rounded-lg p-2 border" style="border-color: var(--panel-border); background: rgba(0,0,0,0.15);">
+            <div class="text-[10px]" style="color: var(--text-secondary);">cos(&alpha;) = 1 / &gamma;</div>
+            <div id="stat-cos" class="mono font-bold text-sm mt-0.5" style="color: var(--ring-color);">0.8000</div>
+          </div>
+          <div class="rounded-lg p-2 border" style="border-color: var(--panel-border); background: rgba(0,0,0,0.15);">
+            <div class="text-[10px]" style="color: var(--text-secondary);">tan(&alpha;) = &gamma;&beta;</div>
+            <div id="stat-tan" class="mono font-bold text-sm mt-0.5">0.7500</div>
+          </div>
+          <div class="rounded-lg p-2 border" style="border-color: var(--panel-border); background: rgba(0,0,0,0.15);">
+            <div class="text-[10px]" style="color: var(--text-secondary);">Wellenlänge vorne / hinten</div>
+            <div id="stat-doppler" class="mono font-semibold text-xs mt-0.5">0.40&lambda; / 1.60&lambda;</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sektion 2: Kräftegleichgewicht, Trägheit & Anpassungswellen -->
+      <div class="stat-card rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold">Trägheitstest &amp; Anpassungswelle (&Delta;&alpha; &ne; 0)</span>
+          <span id="stat-fnet" class="mono font-bold" style="color: var(--inertia-color);">&langle;F_res&rangle; = 0.000</span>
+        </div>
+        <p class="text-[11px] leading-relaxed" style="color: var(--text-secondary);">
+          Bei <span class="mono">&Delta;&alpha; &ne; 0</span> läuft eine 3D-Anpassungswelle nach außen; der Trägheitspfeil <span class="mono">&langle;F_res&rangle;</span> wirkt bis zur Stabilisierung entgegen <span class="mono">&Delta;v</span>.
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-accel" type="button" class="py-2 px-2.5 rounded-lg font-semibold text-[11px] border transition" style="border-color: var(--inertia-color); color: var(--inertia-color); background: rgba(251, 191, 36, 0.12);">
+            ⚡ +&Delta;v Beschleunigen
+          </button>
+          <button id="btn-decel" type="button" class="py-2 px-2.5 rounded-lg font-semibold text-[11px] border transition" style="border-color: var(--back-color); color: var(--back-color); background: rgba(56, 189, 248, 0.12);">
+            🛑 &minus;&Delta;v Abbremsen
+          </button>
+        </div>
+
+        <!-- Echtzeit-Oszilloskop -->
+        <div class="pt-1">
+          <div class="flex justify-between text-[10px] mb-1" style="color: var(--text-secondary);">
+            <span>Oszilloskop: Mikro F(t) &amp; Zeitmittel &langle;F_res&rangle;</span>
+            <span class="mono">grün=0 · gold=Trägheit</span>
+          </div>
+          <div class="rounded-xl border overflow-hidden" style="border-color: var(--panel-border); background: var(--bg-canvas);">
+            <canvas id="scopeCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sektion 3: Wellenfronten & Zeit -->
+      <div class="stat-card rounded-xl p-3.5 space-y-2.5">
+        <span class="font-semibold block">Wellenausbreitung</span>
+
+        <div class="space-y-1">
+          <div class="flex justify-between">
+            <label for="slider-shells">Anzahl Wellenfronten <span class="mono">N</span></label>
+            <span id="val-shells" class="mono font-semibold">8</span>
+          </div>
+          <input id="slider-shells" type="range" min="3" max="16" step="1" value="8" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between">
+            <label for="slider-freq">Emissionsintervall <span class="mono">&Delta;t</span></label>
+            <span id="val-freq" class="mono font-semibold">1.20 s</span>
+          </div>
+          <input id="slider-freq" type="range" min="0.6" max="2.4" step="0.1" value="1.2" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between">
+            <label for="slider-speed">Simulationsgeschwindigkeit</label>
+            <span id="val-speed" class="mono font-semibold">1.00&times;</span>
+          </div>
+          <input id="slider-speed" type="range" min="0.1" max="2.5" step="0.1" value="1.0" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between">
+            <label for="slider-ref-k">Referenz-Front für Dreieck <span class="mono">k</span></label>
+            <span id="val-ref-k" class="mono font-semibold">4</span>
+          </div>
+          <input id="slider-ref-k" type="range" min="1" max="8" step="1" value="4" />
+        </div>
+      </div>
+
+      <!-- Sektion 4: 3D-Elemente Sichtbarkeit -->
+      <div class="stat-card rounded-xl p-3.5 space-y-2">
+        <span class="font-semibold block mb-1">3D-Elemente, Kräfte &amp; Projektionen</span>
+
+        <label class="flex items-center justify-between cursor-pointer py-0.5">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+            <span>3D-Wellenfronten (Kugelschalen)</span>
+          </span>
+          <input id="chk-shells" type="checkbox" checked class="w-4 h-4 accent-sky-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-0.5">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span>Transversaler Ring (<span class="mono">r<sub>&perp;</sub> = R<sub>k</sub> cos &alpha;</span>)</span>
+          </span>
+          <input id="chk-ring" type="checkbox" checked class="w-4 h-4 accent-emerald-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-0.5">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span>Bugwinkel-Dreieck &amp; Winkelbogen <span class="mono">&alpha;</span></span>
+          </span>
+          <input id="chk-triangle" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-0.5">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-300/70"></span>
+            <span>3D-Bugkegel-Mantel (Doppelkegel)</span>
+          </span>
+          <input id="chk-cone" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-0.5">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+            <span>Äquiphasen-Ellipsoid (Lorentz-Kontraktion)</span>
+          </span>
+          <input id="chk-ellipsoid" type="checkbox" checked class="w-4 h-4 accent-purple-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-0.5">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+            <span>Kräftepfeile &langle;F_v&rangle;, &langle;F_h&rangle;, Trägheit &amp; Anpassung</span>
+          </span>
+          <input id="chk-forces" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between cursor-pointer py-0.5">
+          <span class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span>Raumzeit-Gitter &amp; Achsen</span>
+          </span>
+          <input id="chk-grid" type="checkbox" checked class="w-4 h-4 accent-sky-400 rounded cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- Sektion 5: Presets & JSON Export/Import -->
+      <div class="stat-card rounded-xl p-3.5 space-y-2.5">
+        <span class="font-semibold block">Schnellwahl &amp; Parameter-JSON</span>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-preset="0" class="preset-btn py-1.5 px-2 rounded-lg border text-[11px] font-medium hover:border-sky-400 transition" style="border-color: var(--panel-border);">
+            Ruhe (&beta;=0)
+          </button>
+          <button data-preset="0.6" class="preset-btn py-1.5 px-2 rounded-lg border text-[11px] font-medium hover:border-sky-400 transition" style="border-color: var(--panel-border);">
+            &alpha;=36.9&deg; (&gamma;=1.25)
+          </button>
+          <button data-preset="0.866" class="preset-btn py-1.5 px-2 rounded-lg border text-[11px] font-medium hover:border-sky-400 transition" style="border-color: var(--panel-border);">
+            &alpha;=60&deg; (&gamma;=2.0)
+          </button>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button id="btn-export-json" type="button" class="flex-1 py-2 px-3 rounded-lg font-semibold text-[11px] flex items-center justify-center gap-1.5 transition" style="background: var(--accent-soft); color: var(--accent); border: 1px solid var(--panel-border);">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            JSON Export
+          </button>
+          <label class="flex-1 py-2 px-3 rounded-lg font-semibold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer transition border" style="border-color: var(--panel-border);">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            JSON Import
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="text-[11px] leading-relaxed px-1 pb-1" style="color: var(--text-secondary);">
+        <strong style="color: var(--text-primary);">3D-Steuerung:</strong> Ziehen = Rotieren &middot; Mausrad/Pinch = Zoom &middot; Rechtsklick/2-Finger = Verschieben.
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Benachrichtigung -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-medium shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 glass-panel">
+    Bereit
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      if (typeof THREE === "undefined" || typeof THREE.OrbitControls === "undefined") {
+        const banner = document.getElementById("fallback-banner");
+        if (banner) banner.classList.remove("hidden");
+        return;
+      }
+
+      // --- 1. Simulations-Zustand ---
+      const MAX_ADJUST_AGE = 3.8;
+      const state = {
+        beta: 0.60,              // Aktuelles v / c in [0, 0.9999]
+        betaTarget: 0.60,        // Ziel-v / c bei Beschleunigung/Abbremsung
+        alphaDeg: 36.87,         // Bugwinkel alpha der Quelle in Grad
+        alphaFieldRad: Math.asin(0.60), // Relaxierender Feldwinkel alpha bei Δα ≠ 0
+        c: 2.2,                  // Lichtgeschwindigkeit in 3D-Einheiten/s
+        numShells: 8,            // Anzahl N der Wellenfronten
+        dt: 1.2,                 // Emissionsintervall in Sekunden
+        simSpeed: 1.0,           // Zeit-Multiplikator
+        refK: 4,                 // Referenz-Wellenfront k für Dreieck & Ring
+        paused: false,
+        followSource: true,      // true = Kamera folgt Quelle entlang X, false = Laborsystem
+        simTime: 0.0,            // Laufende Simulationszeit t
+        xQ: 0.0,                 // Welt-X-Position der Quelle
+        inertiaForce: 0.0,       // Trägheits-Nachführdruck ⟨F_res⟩ bei Δα ≠ 0
+        adjustmentWaves: [],     // Auslaufende 3D-Anpassungswellen { emitX, age, sign }
+        scopeHistory: [],        // Zeitreihe für Echtzeit-Oszilloskop
+        maxHistory: 220,
+        themeIndex: 0,           // 0: space, 1: lab, 2: cyber
+        showShells: true,
+        showRing: true,
+        showTriangle: true,
+        showCone: true,
+        showEllipsoid: true,
+        showForces: true,
+        showGrid: true
+      };
+
+      const themes = [
+        {
+          id: "space",
+          name: "Deep Space",
+          bg: 0x070b14,
+          fog: 0x070b14,
+          gridMain: 0x1e293b,
+          gridSub: 0x0f172a,
+          shellColor: 0x38bdf8,
+          shellFrontColor: 0x0ea5e9,
+          ringColor: 0x10b981,
+          triangleColor: 0xf59e0b,
+          hypotenuseColor: 0xfbbf24,
+          ellipsoidColor: 0xc084fc,
+          frontForce: 0xfb7185,
+          backForce: 0x38bdf8,
+          inertiaForce: 0xfbbf24,
+          adjustWave: 0xfbbf24,
+          sourceColor: 0xffffff,
+          axisColor: 0x475569
+        },
+        {
+          id: "lab",
+          name: "Helles Labor",
+          bg: 0xf1f5f9,
+          fog: 0xf1f5f9,
+          gridMain: 0xcbd5e1,
+          gridSub: 0xe2e8f0,
+          shellColor: 0x0284c7,
+          shellFrontColor: 0x0369a1,
+          ringColor: 0x059669,
+          triangleColor: 0xd97706,
+          hypotenuseColor: 0xb45309,
+          ellipsoidColor: 0x7e22ce,
+          frontForce: 0xe11d48,
+          backForce: 0x0284c7,
+          inertiaForce: 0xd97706,
+          adjustWave: 0xd97706,
+          sourceColor: 0x0f172a,
+          axisColor: 0x64748b
+        },
+        {
+          id: "cyber",
+          name: "Cyber Kontrast",
+          bg: 0x050505,
+          fog: 0x050505,
+          gridMain: 0x113328,
+          gridSub: 0x081a14,
+          shellColor: 0x00d9ff,
+          shellFrontColor: 0x00ffaa,
+          ringColor: 0x00ffaa,
+          triangleColor: 0xffbe0b,
+          hypotenuseColor: 0xffd166,
+          ellipsoidColor: 0xff007f,
+          frontForce: 0xff4d6d,
+          backForce: 0x00d9ff,
+          inertiaForce: 0xffbe0b,
+          adjustWave: 0xffbe0b,
+          sourceColor: 0xffffff,
+          axisColor: 0x2a5c4a
+        }
+      ];
+
+      // --- 2. DOM Referenzen ---
+      const container = document.getElementById("canvas-container");
+      const scopeCanvas = document.getElementById("scopeCanvas");
+      const scopeCtx = scopeCanvas.getContext("2d");
+
+      const sliderBeta = document.getElementById("slider-beta");
+      const sliderAlpha = document.getElementById("slider-alpha");
+      const sliderShells = document.getElementById("slider-shells");
+      const sliderFreq = document.getElementById("slider-freq");
+      const sliderSpeed = document.getElementById("slider-speed");
+      const sliderRefK = document.getElementById("slider-ref-k");
+
+      const valBeta = document.getElementById("val-beta");
+      const valAlpha = document.getElementById("val-alpha");
+      const valShells = document.getElementById("val-shells");
+      const valFreq = document.getElementById("val-freq");
+      const valSpeed = document.getElementById("val-speed");
+      const valRefK = document.getElementById("val-ref-k");
+
+      const statGamma = document.getElementById("stat-gamma");
+      const statCos = document.getElementById("stat-cos");
+      const statTan = document.getElementById("stat-tan");
+      const statDoppler = document.getElementById("stat-doppler");
+      const statFNet = document.getElementById("stat-fnet");
+
+      const hudBeta = document.getElementById("hud-beta");
+      const hudAlpha = document.getElementById("hud-alpha");
+      const hudCos = document.getElementById("hud-cos");
+      const hudGamma = document.getElementById("hud-gamma");
+      const hudFNet = document.getElementById("hud-fnet");
+
+      const statusDot = document.getElementById("status-dot");
+      const statusPill = document.getElementById("status-pill");
+      const statusSubline = document.getElementById("status-subline");
+
+      // --- 3. Three.js Szene, Kamera, Renderer & OrbitControls ---
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(themes[0].bg);
+      scene.fog = new THREE.FogExp2(themes[0].fog, 0.014);
+
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 250);
+      const defaultCamOffset = new THREE.Vector3(2.5, 9.5, 17.5);
+      camera.position.copy(defaultCamOffset);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 3;
+      controls.maxDistance = 65;
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight.position.set(12, 20, 15);
+      scene.add(dirLight);
+
+      // --- 4. 3D-Gruppen & Geometrie-Objekte ---
+      const worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+
+      const gridGroup = new THREE.Group();
+      worldGroup.add(gridGroup);
+
+      let gridHelper = new THREE.GridHelper(80, 40, themes[0].gridMain, themes[0].gridSub);
+      gridHelper.position.y = -0.02;
+      gridGroup.add(gridHelper);
+
+      const axisGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-120, 0, 0),
+        new THREE.Vector3(120, 0, 0)
+      ]);
+      const axisMat = new THREE.LineBasicMaterial({ color: themes[0].axisColor, transparent: true, opacity: 0.65 });
+      const xAxisLine = new THREE.Line(axisGeo, axisMat);
+      gridGroup.add(xAxisLine);
+
+      // Wellenfronten-Pool
+      const shellsGroup = new THREE.Group();
+      worldGroup.add(shellsGroup);
+
+      const sharedSphereGeo = new THREE.SphereGeometry(1, 36, 24);
+      const sharedEquatorPoints = [];
+      for (let i = 0; i <= 96; i++) {
+        const theta = (i / 96) * Math.PI * 2;
+        sharedEquatorPoints.push(new THREE.Vector3(Math.cos(theta), 0, Math.sin(theta)));
+      }
+      const sharedEquatorGeo = new THREE.BufferGeometry().setFromPoints(sharedEquatorPoints);
+
+      const shellPool = [];
+      const MAX_SHELLS = 16;
+      for (let i = 0; i < MAX_SHELLS; i++) {
+        const holder = new THREE.Group();
+        const meshMat = new THREE.MeshPhongMaterial({
+          color: themes[0].shellColor,
+          transparent: true,
+          opacity: 0.11,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          shininess: 60
+        });
+        const sphereMesh = new THREE.Mesh(sharedSphereGeo, meshMat);
+        holder.add(sphereMesh);
+
+        const lineMat = new THREE.LineBasicMaterial({
+          color: themes[0].shellColor,
+          transparent: true,
+          opacity: 0.55
+        });
+        const equatorLine = new THREE.Line(sharedEquatorGeo, lineMat);
+        holder.add(equatorLine);
+
+        shellsGroup.add(holder);
+        shellPool.push({ holder, sphereMesh, meshMat, equatorLine, lineMat });
+      }
+
+      // Pool für auslaufende 3D-Anpassungswellen bei Δα ≠ 0
+      const adjustWaveGroup = new THREE.Group();
+      worldGroup.add(adjustWaveGroup);
+      const adjustPool = [];
+      const MAX_ADJUST_SHELLS = 14;
+      for (let i = 0; i < MAX_ADJUST_SHELLS; i++) {
+        const holder = new THREE.Group();
+        const sMat = new THREE.MeshPhongMaterial({
+          color: themes[0].adjustWave,
+          emissive: themes[0].adjustWave,
+          emissiveIntensity: 0.25,
+          transparent: true,
+          opacity: 0.16,
+          depthWrite: false,
+          side: THREE.FrontSide
+        });
+        const rMat = new THREE.LineBasicMaterial({
+          color: themes[0].adjustWave,
+          transparent: true,
+          opacity: 0.72
+        });
+        holder.add(new THREE.Mesh(sharedSphereGeo, sMat));
+        holder.add(new THREE.Line(sharedEquatorGeo, rMat));
+        adjustWaveGroup.add(holder);
+        adjustPool.push({ holder, sMat, rMat });
+      }
+
+      // Emissionspunkt-Marker r_k
+      const emitMarker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 16, 16),
+        new THREE.MeshBasicMaterial({ color: themes[0].triangleColor })
+      );
+      worldGroup.add(emitMarker);
+
+      // Quellenposition r_Q(t)
+      const sourceGroup = new THREE.Group();
+      worldGroup.add(sourceGroup);
+
+      const sourceCore = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 24, 24),
+        new THREE.MeshBasicMaterial({ color: themes[0].sourceColor })
+      );
+      sourceGroup.add(sourceCore);
+
+      const sourceHalo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 24, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false
+        })
+      );
+      sourceGroup.add(sourceHalo);
+
+      const velArrow = new THREE.ArrowHelper(
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(0, 0, 0),
+        1.5,
+        themes[0].triangleColor,
+        0.35,
+        0.2
+      );
+      sourceGroup.add(velArrow);
+
+      // Transversaler Ring (r_perp = R_k * cos(alpha))
+      const ringGroup = new THREE.Group();
+      worldGroup.add(ringGroup);
+
+      const torusPoints = [];
+      for (let i = 0; i <= 128; i++) {
+        const phi = (i / 128) * Math.PI * 2;
+        torusPoints.push(new THREE.Vector3(0, Math.cos(phi), Math.sin(phi)));
+      }
+      const transRingGeo = new THREE.BufferGeometry().setFromPoints(torusPoints);
+      const transRingMat = new THREE.LineBasicMaterial({ color: themes[0].ringColor });
+      ringGroup.add(new THREE.Line(transRingGeo, transRingMat));
+
+      const transTorusMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(1, 0.018, 12, 96),
+        new THREE.MeshBasicMaterial({ color: themes[0].ringColor, transparent: true, opacity: 0.85 })
+      );
+      transTorusMesh.rotation.y = Math.PI / 2;
+      ringGroup.add(transTorusMesh);
+
+      // Bugwinkel-Dreieck & Winkelbogen alpha
+      const triangleGroup = new THREE.Group();
+      worldGroup.add(triangleGroup);
+
+      const triFillGeo = new THREE.BufferGeometry();
+      triFillGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3));
+      const triFillMat = new THREE.MeshBasicMaterial({
+        color: themes[0].triangleColor,
+        transparent: true,
+        opacity: 0.16,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const triFillMesh = new THREE.Mesh(triFillGeo, triFillMat);
+      triangleGroup.add(triFillMesh);
+
+      function setCylinderBetween(mesh, pA, pB, radius) {
+        const dir = new THREE.Vector3().subVectors(pB, pA);
+        const len = dir.length();
+        if (len < 1e-4) {
+          mesh.visible = false;
+          return;
+        }
+        mesh.visible = true;
+        mesh.position.copy(pA).addScaledVector(dir, 0.5);
+        mesh.scale.set(radius, len, radius);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      }
+
+      const HYPOTENUSE_RADIUS = 0.042;
+      const hypMat = new THREE.MeshBasicMaterial({ color: themes[0].hypotenuseColor });
+      const hypMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16, 1), hypMat);
+      triangleGroup.add(hypMesh);
+
+      const pathLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: themes[0].triangleColor })
+      );
+      triangleGroup.add(pathLine);
+
+      const perpLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: themes[0].ringColor })
+      );
+      triangleGroup.add(perpLine);
+
+      const pAlphaMarker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 16, 16),
+        new THREE.MeshBasicMaterial({ color: themes[0].ringColor })
+      );
+      triangleGroup.add(pAlphaMarker);
+
+      const ARC_SEGMENTS = 32;
+      const ALPHA_ARC_TUBE_RADIUS = 0.036;
+      const arcPositions = new Float32Array((ARC_SEGMENTS + 2) * 3);
+      const arcGeo = new THREE.BufferGeometry();
+      arcGeo.setAttribute("position", new THREE.BufferAttribute(arcPositions, 3));
+      const arcMat = new THREE.MeshBasicMaterial({
+        color: themes[0].triangleColor,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const alphaArcMesh = new THREE.Mesh(arcGeo, arcMat);
+      triangleGroup.add(alphaArcMesh);
+
+      const alphaArcRimMat = new THREE.MeshBasicMaterial({ color: themes[0].triangleColor });
+      let alphaArcRimMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(1, ALPHA_ARC_TUBE_RADIUS, 12, ARC_SEGMENTS, 0.5),
+        alphaArcRimMat
+      );
+      let lastArcAngleKey = -1;
+      triangleGroup.add(alphaArcRimMesh);
+
+      const rightAngleGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(),
+        new THREE.Vector3(),
+        new THREE.Vector3()
+      ]);
+      const rightAngleLine = new THREE.Line(
+        rightAngleGeo,
+        new THREE.LineBasicMaterial({ color: themes[0].ringColor, transparent: true, opacity: 0.9 })
+      );
+      triangleGroup.add(rightAngleLine);
+
+      // 3D-Bugkegel-Mantel
+      const coneGeo = new THREE.ConeGeometry(1, 1, 48, 1, true);
+      coneGeo.rotateZ(Math.PI / 2);
+      const coneMat = new THREE.MeshBasicMaterial({
+        color: themes[0].triangleColor,
+        transparent: true,
+        opacity: 0.08,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const bugConeMesh = new THREE.Mesh(coneGeo, coneMat);
+      worldGroup.add(bugConeMesh);
+
+      // Äquiphasen-Ellipsoid
+      const ellipsoidGroup = new THREE.Group();
+      worldGroup.add(ellipsoidGroup);
+      const ellipsoidMat = new THREE.MeshBasicMaterial({
+        color: themes[0].ellipsoidColor,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.24
+      });
+      const ellipsoidMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), ellipsoidMat);
+      ellipsoidGroup.add(ellipsoidMesh);
+
+      // 3D-Kräftepfeile für ⟨F_vorne⟩, ⟨F_hinten⟩ & Trägheit ⟨F_res⟩
+      const forcesGroup = new THREE.Group();
+      worldGroup.add(forcesGroup);
+
+      function createForceArrow(colorHex) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshPhongMaterial({
+          color: colorHex,
+          emissive: colorHex,
+          emissiveIntensity: 0.35,
+          shininess: 80
+        });
+        const shaftGeo = new THREE.CylinderGeometry(0.08, 0.08, 1, 14);
+        shaftGeo.translate(0, 0.5, 0);
+        shaftGeo.rotateZ(-Math.PI / 2);
+        const shaft = new THREE.Mesh(shaftGeo, mat);
+
+        const headGeo = new THREE.ConeGeometry(0.22, 0.52, 18);
+        headGeo.rotateZ(-Math.PI / 2);
+        const head = new THREE.Mesh(headGeo, mat);
+
+        g.add(shaft);
+        g.add(head);
+        g.userData = { shaft, head, mat };
+        return g;
+      }
+
+      function updateForceArrow(arrow, startX, yOff, zOff, signedLen) {
+        const absLen = Math.abs(signedLen);
+        if (absLen < 0.08) {
+          arrow.visible = false;
+          return;
+        }
+        arrow.visible = true;
+        const dir = signedLen >= 0 ? 1 : -1;
+        arrow.position.set(startX, yOff, zOff);
+        arrow.scale.set(dir, 1, 1);
+        const headLen = Math.min(0.52, absLen * 0.45);
+        const shaftLen = Math.max(0.05, absLen - headLen);
+        arrow.userData.shaft.scale.set(shaftLen, 1, 1);
+        arrow.userData.head.position.set(shaftLen + headLen * 0.5, 0, 0);
+      }
+
+      const arrowFrontForce = createForceArrow(themes[0].frontForce);
+      const arrowBackForce = createForceArrow(themes[0].backForce);
+      const arrowInertiaForce = createForceArrow(themes[0].inertiaForce);
+      forcesGroup.add(arrowFrontForce);
+      forcesGroup.add(arrowBackForce);
+      forcesGroup.add(arrowInertiaForce);
+
+      // --- 5. Synchronisation Beta <-> Alpha & UI-Update ---
+      function setFromBeta(newBeta, syncTarget = true) {
+        const clampedBeta = Math.max(0, Math.min(0.9999, newBeta));
+        const alphaRad = Math.asin(clampedBeta);
+        state.beta = clampedBeta;
+        if (syncTarget) state.betaTarget = clampedBeta;
+        state.alphaDeg = (alphaRad * 180) / Math.PI;
+        syncControlsAndStats();
+      }
+
+      function setFromAlphaDeg(newAlphaDeg, syncTarget = true) {
+        const maxDeg = (Math.asin(0.9999) * 180) / Math.PI;
+        const clampedDeg = Math.max(0, Math.min(maxDeg, newAlphaDeg));
+        const alphaRad = (clampedDeg * Math.PI) / 180;
+        const nextBeta = Math.sin(alphaRad);
+        state.alphaDeg = clampedDeg;
+        state.beta = nextBeta;
+        if (syncTarget) state.betaTarget = nextBeta;
+        syncControlsAndStats();
+      }
+
+      function syncControlsAndStats() {
+        const beta = state.beta;
+        const alphaRad = (state.alphaDeg * Math.PI) / 180;
+        const cosAlpha = Math.cos(alphaRad);
+        const gamma = 1 / cosAlpha;
+        const tanAlpha = Math.tan(alphaRad);
+
+        sliderBeta.value = beta.toFixed(4);
+        sliderAlpha.value = state.alphaDeg.toFixed(3);
+
+        valBeta.textContent = beta.toFixed(3);
+        valAlpha.textContent = state.alphaDeg.toFixed(2) + "°";
+
+        statGamma.textContent = gamma.toFixed(4);
+        statCos.textContent = cosAlpha.toFixed(4);
+        statTan.textContent = tanAlpha.toFixed(4);
+
+        const lambdaFront = (1 - beta).toFixed(2);
+        const lambdaBack = (1 + beta).toFixed(2);
+        statDoppler.textContent = `${lambdaFront}λ / ${lambdaBack}λ`;
+
+        const fNetAbs = Math.abs(state.inertiaForce) < 0.005 ? 0 : state.inertiaForce;
+        statFNet.textContent = `⟨F_res⟩ = ${fNetAbs.toFixed(3)}`;
+
+        hudBeta.textContent = beta.toFixed(3);
+        hudAlpha.textContent = state.alphaDeg.toFixed(1) + "°";
+        hudCos.textContent = cosAlpha.toFixed(3);
+        hudGamma.textContent = gamma.toFixed(2);
+        hudFNet.textContent = fNetAbs.toFixed(3);
+
+        const isTransient = Math.abs(state.inertiaForce) > 0.015;
+        if (isTransient) {
+          statusDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0";
+          statusPill.style.background = "rgba(251, 191, 36, 0.18)";
+          statusPill.style.color = "var(--inertia-color)";
+          statusPill.textContent = state.inertiaForce < 0 ? "Δα > 0 · Trägheit < 0" : "Δα < 0 · Schub > 0";
+          statusSubline.textContent = "Anpassungswelle läuft nach außen · Feldwinkel α relaxiert zum Sollwert";
+        } else if (beta < 0.004) {
+          statusDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0";
+          statusPill.style.background = "rgba(52, 211, 153, 0.16)";
+          statusPill.style.color = "var(--net-color)";
+          statusPill.textContent = "Ruhe (v = 0) · ⟨F_res⟩ = 0";
+          statusSubline.textContent = "Stationäres Raumspannungsfeld ohne Abstrahlung · cos(α) = 1 · γ = 1";
+        } else {
+          statusDot.className = "inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0";
+          statusPill.style.background = "rgba(52, 211, 153, 0.16)";
+          statusPill.style.color = "var(--net-color)";
+          statusPill.textContent = "Δα = 0 · ⟨F_res⟩ = 0";
+          statusSubline.textContent = "Gleichförmiges Wellenfeld im Gleichgewicht · ⟨F_vorne⟩ + ⟨F_hinten⟩ = 0";
+        }
+
+        sliderRefK.max = state.numShells;
+        if (state.refK > state.numShells) {
+          state.refK = state.numShells;
+          sliderRefK.value = state.refK;
+        }
+        valRefK.textContent = state.refK;
+      }
+
+      // --- 6. Theme-Umschaltung ---
+      function applyTheme(idx) {
+        state.themeIndex = idx % themes.length;
+        const t = themes[state.themeIndex];
+        document.documentElement.setAttribute("data-theme", t.id);
+        document.getElementById("theme-badge").textContent = t.name;
+
+        scene.background.setHex(t.bg);
+        scene.fog.color.setHex(t.fog);
+
+        gridGroup.remove(gridHelper);
+        gridHelper = new THREE.GridHelper(80, 40, t.gridMain, t.gridSub);
+        gridHelper.position.y = -0.02;
+        gridGroup.add(gridHelper);
+
+        axisMat.color.setHex(t.axisColor);
+        sourceCore.material.color.setHex(t.sourceColor);
+        emitMarker.material.color.setHex(t.triangleColor);
+
+        transRingMat.color.setHex(t.ringColor);
+        transTorusMesh.material.color.setHex(t.ringColor);
+        pAlphaMarker.material.color.setHex(t.ringColor);
+        perpLine.material.color.setHex(t.ringColor);
+        rightAngleLine.material.color.setHex(t.ringColor);
+
+        triFillMat.color.setHex(t.triangleColor);
+        pathLine.material.color.setHex(t.triangleColor);
+        hypMat.color.setHex(t.hypotenuseColor);
+        arcMat.color.setHex(t.triangleColor);
+        alphaArcRimMat.color.setHex(t.triangleColor);
+        coneMat.color.setHex(t.triangleColor);
+        ellipsoidMat.color.setHex(t.ellipsoidColor);
+
+        arrowFrontForce.userData.mat.color.setHex(t.frontForce);
+        arrowFrontForce.userData.mat.emissive.setHex(t.frontForce);
+        arrowBackForce.userData.mat.color.setHex(t.backForce);
+        arrowBackForce.userData.mat.emissive.setHex(t.backForce);
+        arrowInertiaForce.userData.mat.color.setHex(t.inertiaForce);
+        arrowInertiaForce.userData.mat.emissive.setHex(t.inertiaForce);
+
+        adjustPool.forEach((ap) => {
+          ap.sMat.color.setHex(t.adjustWave);
+          ap.sMat.emissive.setHex(t.adjustWave);
+          ap.rMat.color.setHex(t.adjustWave);
+        });
+
+        shellPool.forEach((s, index) => {
+          const c = index % 2 === 0 ? t.shellColor : t.shellFrontColor;
+          s.meshMat.color.setHex(c);
+          s.lineMat.color.setHex(c);
+        });
+      }
+
+      // --- 7. Anpassungswellen & Oszilloskop ---
+      function spawnAdjustmentWave(emitX, sign) {
+        state.adjustmentWaves.push({ emitX, age: 0, sign });
+        if (state.adjustmentWaves.length > MAX_ADJUST_SHELLS) {
+          state.adjustmentWaves.shift();
+        }
+      }
+
+      function resizeScopeCanvas() {
+        const rect = scopeCanvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        scopeCanvas.width = Math.round(rect.width * dpr);
+        scopeCanvas.height = Math.round(rect.height * dpr);
+        scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function renderScopeCanvas() {
+        const w = scopeCanvas.getBoundingClientRect().width;
+        const h = scopeCanvas.getBoundingClientRect().height;
+        if (w <= 0 || h <= 0) return;
+        scopeCtx.clearRect(0, 0, w, h);
+
+        const styles = getComputedStyle(document.documentElement);
+        const colBack = styles.getPropertyValue("--back-color").trim();
+        const colNet = styles.getPropertyValue("--net-color").trim();
+        const colInertia = styles.getPropertyValue("--inertia-color").trim();
+
+        const midY = h * 0.52;
+        const ampY = h * 0.34;
+
+        scopeCtx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+        scopeCtx.lineWidth = 1;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, midY);
+        scopeCtx.lineTo(w, midY);
+        scopeCtx.stroke();
+
+        const hist = state.scopeHistory;
+        if (hist.length < 2) return;
+        const stepX = w / (state.maxHistory - 1);
+
+        // Mikro-Oszillation F(t)
+        scopeCtx.strokeStyle = colBack;
+        scopeCtx.lineWidth = 1.4;
+        scopeCtx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const x = i * stepX;
+          const y = midY - hist[i].micro * ampY;
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.stroke();
+
+        // Zeitmittel ⟨F_res⟩
+        scopeCtx.lineWidth = 2.8;
+        for (let i = 1; i < hist.length; i++) {
+          const x0 = (i - 1) * stepX;
+          const y0 = midY - hist[i - 1].mean * ampY;
+          const x1 = i * stepX;
+          const y1 = midY - hist[i].mean * ampY;
+          scopeCtx.strokeStyle = Math.abs(hist[i].mean) > 0.015 ? colInertia : colNet;
+          scopeCtx.beginPath();
+          scopeCtx.moveTo(x0, y0);
+          scopeCtx.lineTo(x1, y1);
+          scopeCtx.stroke();
+        }
+      }
+
+      // --- 8. 3D-Szene pro Frame aktualisieren ---
+      let prevCameraTargetX = 0;
+
+      function updateSimulation(deltaSeconds) {
+        const effDt = state.paused ? 0 : deltaSeconds * state.simSpeed;
+        const prevBeta = state.beta;
+
+        if (!state.paused) {
+          state.simTime += effDt;
+
+          // Sanfte Annäherung an betaTarget bei Beschleunigung / Abbremsung
+          const betaDiff = state.betaTarget - state.beta;
+          if (Math.abs(betaDiff) > 0.0001) {
+            const nextBeta = Math.max(0, Math.min(0.9999, state.beta + betaDiff * Math.min(1, effDt * 6.5)));
+            setFromBeta(nextBeta, false);
+          }
+
+          // Feldwinkel relaxiert mit endlicher Rate zum neuen Soll-Bugwinkel
+          const alphaTargetRad = (state.alphaDeg * Math.PI) / 180;
+          const deltaAlpha = alphaTargetRad - state.alphaFieldRad;
+          state.alphaFieldRad += deltaAlpha * Math.min(1, effDt * 1.85);
+          if (Math.abs(deltaAlpha) < 0.0003) {
+            state.alphaFieldRad = alphaTargetRad;
+          }
+
+          const cosField = Math.cos(state.alphaFieldRad);
+          const gammaField = 1 / Math.max(0.05, cosField);
+          state.inertiaForce = -(alphaTargetRad - state.alphaFieldRad) * gammaField * 2.5;
+
+          const dBeta = state.beta - prevBeta;
+          if (Math.abs(dBeta) > 0.001 || Math.abs(alphaTargetRad - state.alphaFieldRad) > 0.008) {
+            const sign = Math.abs(dBeta) > 0.001 ? Math.sign(dBeta) : Math.sign(alphaTargetRad - state.alphaFieldRad);
+            const lastW = state.adjustmentWaves[state.adjustmentWaves.length - 1];
+            if (!lastW || lastW.age > 0.24) {
+              spawnAdjustmentWave(state.xQ, sign);
+            }
+          }
+
+          for (let i = state.adjustmentWaves.length - 1; i >= 0; i--) {
+            state.adjustmentWaves[i].age += effDt;
+            if (state.adjustmentWaves[i].age > MAX_ADJUST_AGE) {
+              state.adjustmentWaves.splice(i, 1);
+            }
+          }
+
+          // Mikroskopische Oszillation F(t) um ⟨F_res⟩
+          const omega = 2 * Math.PI * 2.2;
+          const fFront = Math.sin(state.simTime * omega / Math.max(0.25, 1 - state.beta * 0.7));
+          const fBack = Math.sin(state.simTime * omega / (1 + state.beta * 0.7) + 0.85);
+          const fMicro = (state.beta === 0 ? 0.14 : 0.26) * (fFront - fBack) * 0.5;
+          state.scopeHistory.push({ micro: state.inertiaForce + fMicro, mean: state.inertiaForce });
+          if (state.scopeHistory.length > state.maxHistory) {
+            state.scopeHistory.shift();
+          }
+
+          syncControlsAndStats();
+        }
+
+        const c = state.c;
+        const v = state.beta * c;
+        const alphaRad = (state.alphaDeg * Math.PI) / 180;
+        const cosAlpha = Math.cos(alphaRad);
+        const dt = state.dt;
+        const phaseFrac = ((state.simTime % dt) + dt) % dt / dt;
+
+        if (!state.paused) {
+          state.xQ += v * effDt;
+        }
+        const xQ = state.xQ;
+        sourceGroup.position.set(xQ, 0, 0);
+
+        if (state.followSource) {
+          const dxCam = xQ - prevCameraTargetX;
+          camera.position.x += dxCam;
+          controls.target.x += dxCam;
+        }
+        prevCameraTargetX = xQ;
+
+        gridHelper.position.x = Math.floor(xQ / 2) * 2;
+        xAxisLine.position.x = xQ;
+
+        velArrow.visible = state.beta > 0.01;
+        if (velArrow.visible) {
+          velArrow.setLength(0.7 + state.beta * 2.2, 0.35, 0.2);
+        }
+
+        // 1) Kugelförmige Wellenfronten k = 1..N
+        const N = state.numShells;
+        shellsGroup.visible = state.showShells;
+        for (let i = 0; i < MAX_SHELLS; i++) {
+          const item = shellPool[i];
+          if (i >= N || !state.showShells) {
+            item.holder.visible = false;
+            continue;
+          }
+          item.holder.visible = true;
+          const tau = (i + phaseFrac) * dt;
+          const xEmit = xQ - v * tau;
+          const radius = c * tau;
+          item.holder.position.set(xEmit, 0, 0);
+          item.holder.scale.set(radius, radius, radius);
+          const fade = Math.max(0.05, 1 - (i + phaseFrac) / (N + 0.5));
+          item.meshMat.opacity = 0.13 * fade;
+          item.lineMat.opacity = 0.65 * fade;
+        }
+
+        // 2) Auslaufende 3D-Anpassungswellen bei Δα ≠ 0
+        adjustWaveGroup.visible = state.showForces;
+        for (let j = 0; j < MAX_ADJUST_SHELLS; j++) {
+          const ap = adjustPool[j];
+          const aw = state.adjustmentWaves[j];
+          if (!aw || !state.showForces) {
+            ap.holder.visible = false;
+            continue;
+          }
+          ap.holder.visible = true;
+          const r = Math.max(0.2, aw.age * c * 1.45);
+          const fade = Math.max(0, 1 - aw.age / MAX_ADJUST_AGE);
+          ap.holder.position.set(aw.emitX, 0, 0);
+          ap.holder.scale.set(r, r, r);
+          ap.sMat.opacity = 0.16 * fade * fade;
+          ap.rMat.opacity = 0.72 * fade;
+        }
+
+        // 3) Referenz-Front für Bugwinkel-Dreieck & transversalen Ring
+        const tauRef = state.refK * dt;
+        const R_ref = c * tauRef;
+        const d_ref = v * tauRef;
+        const r_perp = R_ref * cosAlpha;
+        const xEmitRef = xQ - d_ref;
+
+        emitMarker.position.set(xEmitRef, 0, 0);
+        emitMarker.visible = state.showTriangle || state.showCone;
+
+        ringGroup.visible = state.showRing;
+        ringGroup.position.set(xQ, 0, 0);
+        ringGroup.scale.set(1, r_perp, r_perp);
+
+        triangleGroup.visible = state.showTriangle;
+        if (state.showTriangle) {
+          const pEmit = new THREE.Vector3(xEmitRef, 0, 0);
+          const pSrc = new THREE.Vector3(xQ, 0, 0);
+          const pTop = new THREE.Vector3(xQ, r_perp, 0);
+
+          setCylinderBetween(hypMesh, pEmit, pTop, HYPOTENUSE_RADIUS);
+          pathLine.geometry.setFromPoints([pEmit, pSrc]);
+          perpLine.geometry.setFromPoints([pSrc, pTop]);
+          pAlphaMarker.position.copy(pTop);
+
+          const boxSize = Math.min(0.45, r_perp * 0.18, d_ref * 0.35);
+          if (boxSize > 0.04) {
+            rightAngleLine.visible = true;
+            rightAngleLine.geometry.setFromPoints([
+              new THREE.Vector3(xQ - boxSize, 0, 0),
+              new THREE.Vector3(xQ - boxSize, boxSize, 0),
+              new THREE.Vector3(xQ, boxSize, 0)
+            ]);
+          } else {
+            rightAngleLine.visible = false;
+          }
+
+          const arcPos = arcGeo.attributes.position.array;
+          const arcRadius = Math.min(1.6, R_ref * 0.32);
+          arcPos[0] = pTop.x;
+          arcPos[1] = pTop.y;
+          arcPos[2] = pTop.z;
+          for (let s = 0; s <= ARC_SEGMENTS; s++) {
+            const frac = s / ARC_SEGMENTS;
+            const ang = frac * alphaRad;
+            arcPos[(s + 1) * 3] = pTop.x - Math.sin(ang) * arcRadius;
+            arcPos[(s + 1) * 3 + 1] = pTop.y - Math.cos(ang) * arcRadius;
+            arcPos[(s + 1) * 3 + 2] = 0;
+          }
+          arcGeo.attributes.position.needsUpdate = true;
+
+          const showArc = alphaRad > 0.02;
+          alphaArcMesh.visible = showArc;
+          alphaArcRimMesh.visible = showArc;
+          if (showArc) {
+            const angleKey = Math.round(alphaRad * 10000);
+            if (angleKey !== lastArcAngleKey) {
+              lastArcAngleKey = angleKey;
+              alphaArcRimMesh.geometry.dispose();
+              alphaArcRimMesh.geometry = new THREE.TorusGeometry(
+                arcRadius,
+                ALPHA_ARC_TUBE_RADIUS,
+                12,
+                ARC_SEGMENTS,
+                alphaRad
+              );
+              alphaArcRimMesh.rotation.z = -Math.PI / 2 - alphaRad;
+            }
+            alphaArcRimMesh.position.copy(pTop);
+          }
+        }
+
+        // 4) 3D-Bugkegel-Mantel & Äquiphasen-Ellipsoid
+        bugConeMesh.visible = state.showCone && d_ref > 0.08;
+        if (bugConeMesh.visible) {
+          bugConeMesh.position.set(xEmitRef + d_ref * 0.5, 0, 0);
+          bugConeMesh.scale.set(r_perp, d_ref, r_perp);
+        }
+
+        ellipsoidGroup.visible = state.showEllipsoid;
+        if (state.showEllipsoid) {
+          ellipsoidMesh.position.set(xQ, 0, 0);
+          ellipsoidMesh.scale.set(R_ref * cosAlpha, R_ref, R_ref);
+        }
+
+        // 5) Kräftepfeile ⟨F_vorne⟩, ⟨F_hinten⟩ & Trägheit ⟨F_res⟩
+        forcesGroup.visible = state.showForces;
+        if (state.showForces) {
+          forcesGroup.position.set(xQ, 0, 0);
+          const baseMag = state.beta > 0.01 ? 1.85 : 0.95;
+          const frontMag = baseMag + Math.max(0, -state.inertiaForce) * 1.2;
+          const backMag = baseMag + Math.max(0, state.inertiaForce) * 1.2;
+          updateForceArrow(arrowFrontForce, 0.8 + frontMag, 0, 0, -frontMag);
+          updateForceArrow(arrowBackForce, -0.8 - backMag, 0, 0, backMag);
+          updateForceArrow(arrowInertiaForce, 0, 1.35, 0, state.inertiaForce * 2.2);
+        }
+
+        gridGroup.visible = state.showGrid;
+      }
+
+      // --- 9. Event-Listener & Interaktion ---
+      sliderBeta.addEventListener("input", (e) => setFromBeta(parseFloat(e.target.value)));
+      sliderAlpha.addEventListener("input", (e) => setFromAlphaDeg(parseFloat(e.target.value)));
+
+      sliderShells.addEventListener("input", (e) => {
+        state.numShells = parseInt(e.target.value, 10);
+        valShells.textContent = state.numShells;
+        syncControlsAndStats();
+      });
+
+      sliderFreq.addEventListener("input", (e) => {
+        state.dt = parseFloat(e.target.value);
+        valFreq.textContent = state.dt.toFixed(2) + " s";
+      });
+
+      sliderSpeed.addEventListener("input", (e) => {
+        state.simSpeed = parseFloat(e.target.value);
+        valSpeed.textContent = state.simSpeed.toFixed(2) + "×";
+      });
+
+      sliderRefK.addEventListener("input", (e) => {
+        state.refK = parseInt(e.target.value, 10);
+        valRefK.textContent = state.refK;
+      });
+
+      document.getElementById("btn-accel").addEventListener("click", () => {
+        const next = Math.min(0.9999, +(state.betaTarget + 0.18).toFixed(4));
+        if (next === state.betaTarget) {
+          showToast("Maximale Geschwindigkeit bereits gesetzt");
+          return;
+        }
+        state.betaTarget = next;
+        spawnAdjustmentWave(state.xQ, 1);
+        showToast("+Δv: Beschleunigung → Anpassungswelle & Trägheit ⟨F_res⟩");
+      });
+
+      document.getElementById("btn-decel").addEventListener("click", () => {
+        const next = Math.max(0, +(state.betaTarget - 0.18).toFixed(4));
+        if (next === state.betaTarget) {
+          showToast("Ruhezustand (β = 0) bereits erreicht");
+          return;
+        }
+        state.betaTarget = next;
+        spawnAdjustmentWave(state.xQ, -1);
+        showToast("−Δv: Abbremsung → Anpassungswelle & Schub");
+      });
+
+      document.getElementById("chk-shells").addEventListener("change", (e) => { state.showShells = e.target.checked; });
+      document.getElementById("chk-ring").addEventListener("change", (e) => { state.showRing = e.target.checked; });
+      document.getElementById("chk-triangle").addEventListener("change", (e) => { state.showTriangle = e.target.checked; });
+      document.getElementById("chk-cone").addEventListener("change", (e) => { state.showCone = e.target.checked; });
+      document.getElementById("chk-ellipsoid").addEventListener("change", (e) => { state.showEllipsoid = e.target.checked; });
+      document.getElementById("chk-forces").addEventListener("change", (e) => { state.showForces = e.target.checked; });
+      document.getElementById("chk-grid").addEventListener("change", (e) => { state.showGrid = e.target.checked; });
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const presetBeta = parseFloat(btn.getAttribute("data-preset"));
+          setFromBeta(presetBeta);
+          showToast(`Preset geladen: β = ${presetBeta.toFixed(3)}`);
+        });
+      });
+
+      const btnPlayPause = document.getElementById("btn-play-pause");
+      const iconPause = document.getElementById("icon-pause");
+      const iconPlay = document.getElementById("icon-play");
+      const labelPlayPause = document.getElementById("label-play-pause");
+
+      function togglePlayPause() {
+        state.paused = !state.paused;
+        iconPause.classList.toggle("hidden", state.paused);
+        iconPlay.classList.toggle("hidden", !state.paused);
+        labelPlayPause.textContent = state.paused ? "Start" : "Pause";
+      }
+
+      btnPlayPause.addEventListener("click", togglePlayPause);
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && document.activeElement.tagName !== "INPUT") {
+          e.preventDefault();
+          togglePlayPause();
+        }
+      });
+
+      const labelFrameMode = document.getElementById("label-frame-mode");
+      document.getElementById("btn-frame-mode").addEventListener("click", () => {
+        state.followSource = !state.followSource;
+        labelFrameMode.textContent = state.followSource ? "Mitbewegt" : "Laborsystem";
+        showToast(state.followSource ? "Bezugssystem: Mitbewegte Quelle" : "Bezugssystem: Festes Laborsystem");
+      });
+
+      document.getElementById("btn-reset-cam").addEventListener("click", () => {
+        state.simTime = 0;
+        state.xQ = 0;
+        state.inertiaForce = 0;
+        state.adjustmentWaves = [];
+        state.scopeHistory = [];
+        prevCameraTargetX = 0;
+        controls.target.set(0, 0, 0);
+        camera.position.copy(defaultCamOffset);
+        controls.update();
+        syncControlsAndStats();
+        showToast("Ansicht & Zeit zurückgesetzt");
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        applyTheme(state.themeIndex + 1);
+        showToast(`Farbschema: ${themes[state.themeIndex].name}`);
+      });
+
+      document.getElementById("btn-fullscreen").addEventListener("click", () => {
+        try {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {
+              showToast("Vollbild vom Browser/Frame eingeschränkt");
+            });
+          } else {
+            document.exitFullscreen();
+          }
+        } catch (err) {
+          showToast("Vollbild nicht verfügbar");
+        }
+      });
+
+      const controlPanel = document.getElementById("control-panel");
+      document.getElementById("btn-toggle-panel").addEventListener("click", () => {
+        controlPanel.classList.toggle("panel-collapsed");
+        setTimeout(resizeScopeCanvas, 60);
+      });
+      document.getElementById("btn-close-panel").addEventListener("click", () => {
+        controlPanel.classList.add("panel-collapsed");
+      });
+
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        const alphaRad = (state.alphaDeg * Math.PI) / 180;
+        const cosAlpha = Math.cos(alphaRad);
+        const exportData = {
+          theorie: "Wellenraumzeit-Theorie (WRZT)",
+          version: "2.0",
+          parameter: {
+            beta: Number(state.beta.toFixed(5)),
+            bugwinkel_alpha_deg: Number(state.alphaDeg.toFixed(4)),
+            bugwinkel_alpha_rad: Number(alphaRad.toFixed(6)),
+            cos_alpha: Number(cosAlpha.toFixed(6)),
+            lorentz_gamma: Number((1 / cosAlpha).toFixed(6)),
+            traegheitskraft_f_res: Number(state.inertiaForce.toFixed(5)),
+            anzahl_wellenfronten: state.numShells,
+            emissionsintervall_dt: state.dt,
+            simulationsgeschwindigkeit: state.simSpeed,
+            referenz_front_k: state.refK
+          },
+          sichtbarkeit: {
+            wellenfronten: state.showShells,
+            transversaler_ring: state.showRing,
+            bugwinkel_dreieck: state.showTriangle,
+            bugkegel_mantel: state.showCone,
+            aequiphasen_ellipsoid: state.showEllipsoid,
+            kraefte_und_anpassung: state.showForces,
+            raumzeit_gitter: state.showGrid
+          }
+        };
+
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `wrzt_bugwinkel_alpha_${state.alphaDeg.toFixed(1)}deg.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("WRZT-Parameter als JSON exportiert");
+      });
+
+      document.getElementById("input-import-json").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const p = parsed.parameter || parsed;
+            if (typeof p.beta === "number") {
+              setFromBeta(p.beta);
+            } else if (typeof p.bugwinkel_alpha_deg === "number") {
+              setFromAlphaDeg(p.bugwinkel_alpha_deg);
+            }
+            state.alphaFieldRad = (state.alphaDeg * Math.PI) / 180;
+            state.inertiaForce = 0;
+
+            if (typeof p.anzahl_wellenfronten === "number") {
+              state.numShells = Math.max(3, Math.min(16, Math.round(p.anzahl_wellenfronten)));
+              sliderShells.value = state.numShells;
+              valShells.textContent = state.numShells;
+            }
+            if (typeof p.emissionsintervall_dt === "number") {
+              state.dt = Math.max(0.6, Math.min(2.4, p.emissionsintervall_dt));
+              sliderFreq.value = state.dt;
+              valFreq.textContent = state.dt.toFixed(2) + " s";
+            }
+            if (typeof p.simulationsgeschwindigkeit === "number") {
+              state.simSpeed = Math.max(0.1, Math.min(2.5, p.simulationsgeschwindigkeit));
+              sliderSpeed.value = state.simSpeed;
+              valSpeed.textContent = state.simSpeed.toFixed(2) + "×";
+            }
+            if (typeof p.referenz_front_k === "number") {
+              state.refK = Math.max(1, Math.min(state.numShells, Math.round(p.referenz_front_k)));
+              sliderRefK.value = state.refK;
+            }
+
+            if (parsed.sichtbarkeit) {
+              const s = parsed.sichtbarkeit;
+              if (typeof s.wellenfronten === "boolean") { state.showShells = s.wellenfronten; document.getElementById("chk-shells").checked = s.wellenfronten; }
+              if (typeof s.transversaler_ring === "boolean") { state.showRing = s.transversaler_ring; document.getElementById("chk-ring").checked = s.transversaler_ring; }
+              if (typeof s.bugwinkel_dreieck === "boolean") { state.showTriangle = s.bugwinkel_dreieck; document.getElementById("chk-triangle").checked = s.bugwinkel_dreieck; }
+              if (typeof s.bugkegel_mantel === "boolean") { state.showCone = s.bugkegel_mantel; document.getElementById("chk-cone").checked = s.bugkegel_mantel; }
+              if (typeof s.aequiphasen_ellipsoid === "boolean") { state.showEllipsoid = s.aequiphasen_ellipsoid; document.getElementById("chk-ellipsoid").checked = s.aequiphasen_ellipsoid; }
+              if (typeof s.kraefte_und_anpassung === "boolean") { state.showForces = s.kraefte_und_anpassung; document.getElementById("chk-forces").checked = s.kraefte_und_anpassung; }
+              if (typeof s.raumzeit_gitter === "boolean") { state.showGrid = s.raumzeit_gitter; document.getElementById("chk-grid").checked = s.raumzeit_gitter; }
+            }
+
+            syncControlsAndStats();
+            showToast("JSON-Parameter erfolgreich geladen");
+          } catch (err) {
+            showToast("Ungültige JSON-Datei");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.remove("opacity-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add("opacity-0");
+        }, 2200);
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        resizeScopeCanvas();
+      });
+
+      // --- 10. Start ---
+      let lastTimestamp = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dtSec = Math.min((now - lastTimestamp) / 1000, 0.1);
+        lastTimestamp = now;
+
+        updateSimulation(dtSec);
+        controls.update();
+        renderer.render(scene, camera);
+        renderScopeCanvas();
+      }
+
+      window.onload = function () {
+        resizeScopeCanvas();
+        syncControlsAndStats();
+        applyTheme(0);
+        lastTimestamp = performance.now();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
